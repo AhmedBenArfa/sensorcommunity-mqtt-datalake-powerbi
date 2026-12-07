@@ -12,6 +12,7 @@ REQUIRED_KEYS = {
               "quality", "reference", "results", "samples"],
     "zone": ["name", "box", "center"],
     "sensors": ["pm_types", "climate_types", "target_locations"],
+    "registry": ["selection_calls"],
     "period": ["start", "end"],
     "http": ["user_agent", "timeout_seconds", "max_attempts", "retry_pause_seconds",
              "archive_pause_seconds", "archive_base_url", "live_filter_url",

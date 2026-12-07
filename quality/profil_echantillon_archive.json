@@ -1,0 +1,242 @@
+{
+  "2025-12-15_bme280_sensor_141.csv.gz": {
+    "colonnes": [
+      "sensor_id",
+      "sensor_type",
+      "location",
+      "lat",
+      "lon",
+      "timestamp",
+      "pressure",
+      "altitude",
+      "pressure_sealevel",
+      "temperature",
+      "humidity"
+    ],
+    "type": "BME280",
+    "lignes": 503,
+    "premier": "2025-12-15T00:01:46",
+    "dernier": "2025-12-15T23:59:42",
+    "ecart_median_s": 146.0,
+    "ecart_p90_s": 156.0,
+    "ecart_max_s": 2347.0,
+    "horodatages_en_double": 0,
+    "ordre_chronologique": true,
+    "mesures": {
+      "temperature": {
+        "min": 0.46,
+        "mediane": 3.63,
+        "max": 8.19,
+        "vides": 0,
+        "part_zeros": 0.0
+      },
+      "humidity": {
+        "min": 100.0,
+        "mediane": 100.0,
+        "max": 100.0,
+        "vides": 0,
+        "part_zeros": 0.0
+      }
+    }
+  },
+  "2025-12-15_sds011_sensor_140.csv.gz": {
+    "colonnes": [
+      "sensor_id",
+      "sensor_type",
+      "location",
+      "lat",
+      "lon",
+      "timestamp",
+      "P1",
+      "durP1",
+      "ratioP1",
+      "P2",
+      "durP2",
+      "ratioP2"
+    ],
+    "type": "SDS011",
+    "lignes": 516,
+    "premier": "2025-12-15T00:01:46",
+    "dernier": "2025-12-15T23:59:42",
+    "ecart_median_s": 146.0,
+    "ecart_p90_s": 158.60000000000002,
+    "ecart_max_s": 1859.0,
+    "horodatages_en_double": 0,
+    "ordre_chronologique": true,
+    "mesures": {
+      "P1": {
+        "min": 0.0,
+        "mediane": 0.0,
+        "max": 0.1,
+        "vides": 0,
+        "part_zeros": 0.9981
+      },
+      "P2": {
+        "min": 0.0,
+        "mediane": 0.0,
+        "max": 0.0,
+        "vides": 0,
+        "part_zeros": 1.0
+      }
+    }
+  },
+  "2026-12-06_bme280_sensor_141.csv": {
+    "colonnes": [
+      "sensor_id",
+      "sensor_type",
+      "location",
+      "lat",
+      "lon",
+      "timestamp",
+      "pressure",
+      "altitude",
+      "pressure_sealevel",
+      "temperature",
+      "humidity"
+    ],
+    "type": "BME280",
+    "lignes": 521,
+    "premier": "2026-12-06T00:00:40",
+    "dernier": "2026-12-06T23:57:14",
+    "ecart_median_s": 166.0,
+    "ecart_p90_s": 166.0,
+    "ecart_max_s": 171.0,
+    "horodatages_en_double": 0,
+    "ordre_chronologique": true,
+    "mesures": {
+      "temperature": {
+        "min": -4.07,
+        "mediane": -2.51,
+        "max": 2.23,
+        "vides": 0,
+        "part_zeros": 0.0
+      },
+      "humidity": {
+        "min": 100.0,
+        "mediane": 100.0,
+        "max": 100.0,
+        "vides": 0,
+        "part_zeros": 0.0
+      }
+    }
+  },
+  "2026-12-06_dht22_sensor_152.csv": {
+    "colonnes": [
+      "sensor_id",
+      "sensor_type",
+      "location",
+      "lat",
+      "lon",
+      "timestamp",
+      "temperature",
+      "humidity"
+    ],
+    "type": "DHT22",
+    "lignes": 391,
+    "premier": "2026-12-06T00:02:15",
+    "dernier": "2026-12-06T21:43:23",
+    "ecart_median_s": 147.0,
+    "ecart_p90_s": 161.0,
+    "ecart_max_s": 12867.0,
+    "horodatages_en_double": 0,
+    "ordre_chronologique": true,
+    "mesures": {
+      "temperature": {
+        "min": -3.3,
+        "mediane": -0.7,
+        "max": 3.8,
+        "vides": 0,
+        "part_zeros": 0.0153
+      },
+      "humidity": {
+        "min": 82.0,
+        "mediane": 93.0,
+        "max": 99.2,
+        "vides": 0,
+        "part_zeros": 0.0
+      }
+    }
+  },
+  "2026-12-06_sds011_sensor_140.csv": {
+    "colonnes": [
+      "sensor_id",
+      "sensor_type",
+      "location",
+      "lat",
+      "lon",
+      "timestamp",
+      "P1",
+      "durP1",
+      "ratioP1",
+      "P2",
+      "durP2",
+      "ratioP2"
+    ],
+    "type": "SDS011",
+    "lignes": 522,
+    "premier": "2026-12-06T00:00:40",
+    "dernier": "2026-12-06T23:59:59",
+    "ecart_median_s": 166.0,
+    "ecart_p90_s": 166.0,
+    "ecart_max_s": 171.0,
+    "horodatages_en_double": 0,
+    "ordre_chronologique": true,
+    "mesures": {
+      "P1": {
+        "min": 0.0,
+        "mediane": 0.0,
+        "max": 0.0,
+        "vides": 0,
+        "part_zeros": 1.0
+      },
+      "P2": {
+        "min": 0.0,
+        "mediane": 0.0,
+        "max": 0.0,
+        "vides": 0,
+        "part_zeros": 1.0
+      }
+    }
+  },
+  "2026-12-06_sds011_sensor_151.csv": {
+    "colonnes": [
+      "sensor_id",
+      "sensor_type",
+      "location",
+      "lat",
+      "lon",
+      "timestamp",
+      "P1",
+      "durP1",
+      "ratioP1",
+      "P2",
+      "durP2",
+      "ratioP2"
+    ],
+    "type": "SDS011",
+    "lignes": 572,
+    "premier": "2026-12-06T00:02:15",
+    "dernier": "2026-12-06T23:59:41",
+    "ecart_median_s": 153.0,
+    "ecart_p90_s": 161.0,
+    "ecart_max_s": 164.0,
+    "horodatages_en_double": 0,
+    "ordre_chronologique": true,
+    "mesures": {
+      "P1": {
+        "min": 15.52,
+        "mediane": 78.16499999999999,
+        "max": 178.82,
+        "vides": 0,
+        "part_zeros": 0.0
+      },
+      "P2": {
+        "min": 8.15,
+        "mediane": 40.16,
+        "max": 74.05,
+        "vides": 0,
+        "part_zeros": 0.0
+      }
+    }
+  }
+}

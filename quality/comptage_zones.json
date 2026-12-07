@@ -1,0 +1,123 @@
+{
+  "cree_le": "2026-12-07T20:49:49+00:00",
+  "types_particules": [
+    "SDS011"
+  ],
+  "types_climat": [
+    "BME280",
+    "DHT22"
+  ],
+  "zones": {
+    "Stuttgart": {
+      "releves": 550,
+      "emplacements": 145,
+      "effectifs": {
+        "emplacements_exterieur": 142,
+        "emplacements_interieur": 3,
+        "particules_et_climat_exterieur": 92,
+        "particules_et_climat_interieur": 1,
+        "particules_seules_exterieur": 37
+      },
+      "releves_par_type": {
+        "SDS011": 288,
+        "DHT22": 142,
+        "BME280": 96,
+        "DNMS (Laerm)": 8,
+        "Radiation Si22G": 6,
+        "SPS30": 4,
+        "SHT31": 2,
+        "PMS5003": 2,
+        "HTU21D": 2
+      },
+      "box": "48.69,9.04,48.87,9.32"
+    },
+    "Berlin": {
+      "releves": 600,
+      "emplacements": 119,
+      "effectifs": {
+        "emplacements_exterieur": 116,
+        "emplacements_interieur": 3,
+        "particules_et_climat_exterieur": 71,
+        "particules_et_climat_interieur": 3,
+        "particules_seules_exterieur": 36
+      },
+      "releves_par_type": {
+        "SDS011": 293,
+        "BME280": 131,
+        "DHT22": 106,
+        "DNMS (Laerm)": 55,
+        "BMP180": 4,
+        "HTU21D": 3,
+        "SHT31": 2,
+        "DS18B20": 2,
+        "BMP280": 2,
+        "SPS30": 2
+      },
+      "box": "52.44,13.24,52.58,13.52"
+    },
+    "Munich": {
+      "releves": 278,
+      "emplacements": 85,
+      "effectifs": {
+        "emplacements_exterieur": 83,
+        "emplacements_interieur": 2,
+        "particules_et_climat_exterieur": 44,
+        "particules_seules_exterieur": 29
+      },
+      "releves_par_type": {
+        "SDS011": 151,
+        "DHT22": 60,
+        "BME280": 52,
+        "BMP280": 7,
+        "DNMS (Laerm)": 4,
+        "BMP180": 2,
+        "SHT31": 2
+      },
+      "box": "48.07,11.44,48.21,11.70"
+    },
+    "Hambourg": {
+      "releves": 239,
+      "emplacements": 70,
+      "effectifs": {
+        "emplacements_exterieur": 67,
+        "emplacements_interieur": 3,
+        "particules_et_climat_exterieur": 34,
+        "particules_et_climat_interieur": 2,
+        "particules_seules_exterieur": 27
+      },
+      "releves_par_type": {
+        "SDS011": 136,
+        "DHT22": 47,
+        "BME280": 37,
+        "BMP280": 10,
+        "SHT31": 4,
+        "DNMS (Laerm)": 2,
+        "SPS30": 2,
+        "Radiation SBM-20": 1
+      },
+      "box": "53.50,9.85,53.65,10.15"
+    },
+    "Sofia": {
+      "releves": 938,
+      "emplacements": 237,
+      "effectifs": {
+        "emplacements_exterieur": 234,
+        "emplacements_interieur": 3,
+        "particules_et_climat_exterieur": 179,
+        "particules_et_climat_interieur": 2,
+        "particules_seules_exterieur": 49,
+        "particules_seules_interieur": 1
+      },
+      "releves_par_type": {
+        "SDS011": 493,
+        "BME280": 366,
+        "DHT22": 34,
+        "SHT31": 24,
+        "BMP280": 11,
+        "PMS5003": 6,
+        "SHT30": 4
+      },
+      "box": "42.62,23.20,42.76,23.42"
+    }
+  }
+}

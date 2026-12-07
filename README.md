@@ -217,6 +217,10 @@ ouvert pendant ce temps.
 Tous les scripts lisent `config/config.json`.
 
 ```powershell
+# Exploration (aide au choix de la zone, ~20 min : un appel toutes les 5 minutes)
+.\env\Scripts\python.exe scripts\00_count_zones.py --config config\config.json
+.\env\Scripts\python.exe scripts\outils\profil_archive.py --dossier source\exploration\archive --sortie quality\profil_echantillon_archive.json
+
 # Hors ligne, une seule fois
 .\env\Scripts\python.exe scripts\01_select_sensors.py --config config\config.json
 .\env\Scripts\python.exe scripts\02_download_archive.py --config config\config.json
@@ -286,8 +290,9 @@ Documentation PDF (une fiche par étape + dossier complet dans `docs/pdf/`) :
 | --- | --- | --- |
 | 1 | Mise en place du dépôt, arborescence, configuration, README | ✅ |
 | 1 | Test Mosquitto `capteurs/test` sur le port 1885 | ⬜ |
-| 1 | `common/api_client.py`, exploration de l'archive et de l'API, dictionnaire des données | ⬜ |
-| 1 | `01_select_sensors.py`, choix de la zone, registre figé | ⬜ |
+| 1 | `common/api_client.py`, exploration de l'archive et de l'API, dictionnaire des données | ✅ |
+| 1 | `00_count_zones.py` : emplacements utilisables par ville candidate | ✅ |
+| 1 | `01_select_sensors.py` écrit ; choix de la zone, registre figé | 🔶 |
 | 1 | `02_download_archive.py`, `03_fetch_weather.py` | ⬜ |
 | 1 | `common/features.py`, `04_prepare_observations.py`, conventions de calcul | ⬜ |
 | 1 | `05_split_periods.py` | ⬜ |

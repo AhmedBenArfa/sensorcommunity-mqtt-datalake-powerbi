@@ -17,10 +17,45 @@
     "box": null,
     "center": null
   },
+  "exploration": {
+    "candidate_zones": [
+      {
+        "name": "Stuttgart",
+        "box": "48.69,9.04,48.87,9.32"
+      },
+      {
+        "name": "Berlin",
+        "box": "52.44,13.24,52.58,13.52"
+      },
+      {
+        "name": "Munich",
+        "box": "48.07,11.44,48.21,11.70"
+      },
+      {
+        "name": "Hambourg",
+        "box": "53.50,9.85,53.65,10.15"
+      },
+      {
+        "name": "Sofia",
+        "box": "42.62,23.20,42.76,23.42"
+      }
+    ]
+  },
   "sensors": {
-    "pm_types": ["SDS011"],
-    "climate_types": ["BME280", "DHT22"],
-    "target_locations": {"min": 50, "max": 150}
+    "pm_types": [
+      "SDS011"
+    ],
+    "climate_types": [
+      "BME280",
+      "DHT22"
+    ],
+    "target_locations": {
+      "min": 50,
+      "max": 150
+    }
+  },
+  "registry": {
+    "selection_calls": 3
   },
   "period": {
     "start": null,
