@@ -19,10 +19,10 @@ Une entrée par tâche : date, tâche, décision, difficulté.
 | 1 | Zone | Stuttgart, rectangle `48.69,9.04,48.87,9.32`, centre météo `48.78,9.18` | 2026-12-07 | 92 emplacements utilisables sur une fenêtre de 5 minutes, au milieu de la cible 50-150 ; ville d'origine du réseau, historique le plus ancien |
 | 2 | Période : 6 ou 12 mois | 12 mois, du 2025-12-01 au 2026-11-30 inclus (UTC) | 2026-12-07 | Couvre toutes les saisons ; l'hiver porte l'essentiel des épisodes de particules (chauffage) |
 | 3 | Modèles de capteurs retenus | Particules : SDS011 ; climat : BME280, sinon DHT22 | 2026-12-07 | SDS011 = 130 des 133 capteurs de particules de Stuttgart, une seule plage physique ; garder DHT22 conserve environ 60 % des emplacements |
-| 4 | Cadence attendue, relevés minimaux par heure, voisins minimaux | à décider | | |
+| 4 | Cadence attendue, relevés minimaux par heure, voisins minimaux | Cadence 146 s ; 12 relevés minimum par heure ; 10 emplacements éligibles minimum pour la médiane de zone | 2026-12-07 | 146 s = écart médian mesuré sur 297 fichiers réels (24,7 relevés attendus par heure) ; 12 relevés ≈ 30 minutes de données, 95 % des heures avec données les atteignent ; environ 73 emplacements éligibles par heure, 10 ne bloque qu'en cas de panne générale |
 | 5 | Seuil de conformité de la disponibilité | à décider | | |
 | 6 | Repère des épisodes de zone | à décider | | |
-| 7 | Seuil du drapeau d'humidité ; humidité absente dans Isolation Forest | à décider | | |
+| 7 | Seuil du drapeau d'humidité ; humidité absente dans Isolation Forest | Drapeau `humidite_elevee` au-dessus de 80 % d'humidité du capteur ; traitement de l'humidité absente dans Isolation Forest : à décider | 2026-12-07 | Seuil courant pour les capteurs optiques à bas coût, qui surestiment les particules en air humide. Le 2025-12-01, 62 % des heures sont à 100 % (brouillard et sondes saturées) : le drapeau sera fréquent en hiver, c'est un constat, il ne retire aucune alerte |
 | 8 | Dispersion, heures minimales par capteur, combinaison des écarts | à décider | | |
 | 9 | Modèle retenu pour l'export principal | à décider | | |
 | 10 | Heures de collecte en direct | à décider | | |

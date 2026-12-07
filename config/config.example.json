@@ -85,9 +85,9 @@
     "close_grace_minutes": 10
   },
   "aggregation": {
-    "expected_interval_seconds": null,
-    "min_readings": null,
-    "min_area_sensors": 5
+    "expected_interval_seconds": 146,
+    "min_readings": 12,
+    "min_area_sensors": 10
   },
   "indicators": {
     "availability_threshold": 0.8,
@@ -96,7 +96,7 @@
   "quality": {
     "pm_min": 0,
     "pm_max": 999.9,
-    "humidity_flag": null
+    "humidity_flag": 80
   },
   "mqtt": {
     "host": "127.0.0.1",

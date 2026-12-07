@@ -310,10 +310,9 @@ Documentation PDF (une fiche par étape + dossier complet dans `docs/pdf/`) :
 | Zone (ville dense en capteurs) | `zone.box`, `zone.center` |
 | Période : 6 ou 12 mois | `period.start`, `period.end` |
 | Modèles de capteurs retenus | `sensors.pm_types`, `sensors.climate_types` |
-| Cadence attendue, relevés minimaux, voisins minimaux | `aggregation.*` |
 | Seuil de disponibilité | `indicators.availability_threshold` |
 | Repère des épisodes de zone | `indicators.episode_reference` |
-| Seuil d'humidité ; humidité absente dans Isolation Forest | `quality.humidity_flag` |
+| Humidité absente dans Isolation Forest | — |
 | Dispersion et combinaison des écarts de la règle statistique | `detection.min_sensor_hours` |
 | Modèle retenu pour l'export principal | `detection.retained_model` |
 
