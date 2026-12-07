@@ -1,0 +1,76 @@
+# Étape 3 — Flux MQTT jusqu'à Bronze et Silver
+
+*Projet « Réseau de capteurs de qualité de l'air en direct » · 2026-12-07*
+
+## Objectif
+
+Faire passer les observations **réellement par Mosquitto** (port 1885) et les ranger dans le
+Data Lake : Bronze garde tout, Silver garde une ligne contrôlée par observation. Deux
+sources alimentent le même canal : le **rejeu** de l'historique et la **collecte en direct**.
+
+## Ce qui a été fait
+
+| Élément | Rôle |
+| --- | --- |
+| `common/quality.py` | Contrat du message, validation à la réception, éligibilité, motifs, drapeaux |
+| `common/lake_io.py` | Chemins et écritures par lots du Data Lake |
+| `09_publisher.py` | Rejeu de la table horaire, dans l'ordre des heures |
+| `10_collector_live.py` | Appel de l'API toutes les 5 minutes, relevés bruts et heures closes publiés |
+| `11_subscriber.py` | Bronze (deux canaux), rejets, Silver |
+
+## 1. Deux canaux
+
+| Canal | Émetteur | Contenu | Va jusqu'à |
+| --- | --- | --- | --- |
+| `capteurs/horaire` | Publisher (rejeu) et collecteur (direct) | Une heure close d'un emplacement | Bronze → Silver (→ Gold à l'étape suivante) |
+| `capteurs/brut` | Collecteur | Le relevé de l'API inchangé, enveloppé avec `run_id` et `published_at` | Bronze seulement |
+
+Le subscriber ne fait **aucune différence** entre une heure rejouée et une heure du direct :
+même contrat, mêmes contrôles, même calcul.
+
+## 2. Le contrat du message horaire
+
+`event_id`, `run_id`, `scenario`, `location_id`, `hour_utc`, `published_at`, `pm25_median`,
+`pm10_median`, `n_readings`, `max_gap_min`, `humidity_median`, `temperature_median`,
+`area_pm25_median`, `area_n_sensors`.
+
+- `event_id = run_id:location_id:hour_utc` : déterministe, la même heure republiée garde le
+  même identifiant, ce qui permet de reconnaître un doublon.
+- Une mesure absente est envoyée `null`, jamais `NaN` ni 0.
+- Jamais dans un message : variable dérivée, statut de qualité, score, indicateur d'injection.
+
+## 3. Rejet, non évaluée, évaluée
+
+| Niveau | Cas | Destination |
+| --- | --- | --- |
+| **Rejet** | Texte non JSON, champ obligatoire absent, type illisible, `event_id` incohérent, emplacement hors registre | `bronze/rejets/` avec motif ; le flux continue |
+| **Non évaluée** | Message lisible mais heure inutilisable (silencieuse, trop peu de relevés, hors plage, PM10 nul, voisinage insuffisant) | Silver, `quality_status = non_evaluee`, motif |
+| **Évaluée** | Tout le reste | Silver, `quality_status = ok` |
+
+## 4. Une seule façon de juger une heure
+
+Le jugement d'une heure (complétude, rapport PM2,5/PM10, écart à la zone, motif, drapeaux)
+est fait par **une seule fonction**, `quality.assess_hours`, appelée par la préparation hors
+ligne et par Silver. De même, le collecteur calcule ses heures avec les fonctions du script 04
+(agrégation par capteur, calendrier, jointures, médiane de zone).
+
+## 5. Tests réalisés hors broker (2026-12-07)
+
+| Test | Résultat |
+| --- | --- |
+| Parcours d'une journée (2 256 observations) + 22 doublons + 3 messages invalides | 2 281 reçus = 2 256 + 22 + 3 ; 2 256 lignes en Silver, `event_id` uniques ; 3 rejets motivés |
+| Reprise : messages renvoyés après redémarrage | Tous reconnus comme doublons, rien n'est réécrit |
+| Silver comparé à la table hors ligne, heure par heure | Motifs, statuts, drapeaux, complétude, rapports : **identiques** |
+| Collecteur sur trois vraies réponses de l'API | 423, 406 puis 404 nouveaux relevés ; une réponse renvoyée donne 0 nouveau |
+| Heure du direct comparée à une heure rejouée | Mêmes champs, acceptée par le subscriber |
+
+Les tests à travers Mosquitto (parcours, doublon, rejet, coupure, direct) se lancent avec les
+commandes de `docs/guide_terminaux.md`.
+
+## Points clés
+
+- **Bronze garde tout**, doublons et messages illisibles compris : on peut toujours rejouer.
+- **Silver garde une ligne par `event_id`** : une heure n'est jamais comptée deux fois.
+- **Le direct et le rejeu suivent le même chemin**, avec le même calcul : le modèle verra les
+  mêmes variables dans les deux cas.
+- **Le collecteur n'écrit jamais dans le Data Lake** : seul le subscriber le fait.

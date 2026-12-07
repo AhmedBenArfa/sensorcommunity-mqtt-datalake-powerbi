@@ -5,12 +5,25 @@
 ## Cohabitation avec Olist
 
 Ce projet utilise le port **1885**. Le broker d'Olist (port 1884) peut tourner en même temps
-dans un autre terminal : chaque projet parle à son propre broker.
+dans un autre terminal : chaque projet parle à son propre broker, avec ses propres topics et
+identifiants clients.
 
 | | Olist | Ce projet |
 | --- | --- | --- |
 | Broker | `.\mosquitto.exe -p 1884 -v` | `.\mosquitto.exe -p 1885 -v` |
-| Topic de test | `business/test` | `capteurs/test` |
+| Topics | `business/livraisons`, `business/test` | `capteurs/horaire`, `capteurs/brut`, `capteurs/test` |
+| Subscriber | `subscriber_livraisons` | `subscriber_capteurs` |
+
+## Vue d'ensemble des terminaux
+
+| Terminal | Dossier | Rôle | Reste ouvert ? |
+| --- | --- | --- | --- |
+| 1 — Broker | `C:\Program Files\mosquitto` | Mosquitto sur 1885 | Oui, tout le temps |
+| 2 — Subscriber | `D:\Projet\SensorCommunity datalake` | Écrit Bronze et Silver | Oui, jusqu'à Ctrl+C |
+| 3 — Publisher ou collecteur | `D:\Projet\SensorCommunity datalake` | Rejeu (s'arrête seul) ou direct (toutes les 5 min) | Rejeu : non ; direct : oui |
+| 4 — Observateur (facultatif) | `C:\Program Files\mosquitto` | Affiche les messages | Oui, jusqu'à Ctrl+C |
+
+**Ordre de lancement : 1 → 2 → (4) → 3. Ordre d'arrêt : 3 → 2 → 4 → 1.**
 
 ## Terminal 1 — Le broker
 
@@ -19,10 +32,8 @@ cd "C:\Program Files\mosquitto"
 .\mosquitto.exe -p 1885 -v
 ```
 
-On doit voir `Opening ipv4 listen socket on port 1885.` Ne pas fermer ce terminal.
-
-Si le message « Only one usage of each socket address » apparaît, un broker tourne déjà sur
-1885 :
+On doit voir `Opening ipv4 listen socket on port 1885.` Si « Only one usage of each socket
+address » apparaît, un broker tourne déjà sur 1885 :
 
 ```powershell
 Get-NetTCPConnection -LocalPort 1885 -State Listen | Select-Object OwningProcess
@@ -39,13 +50,64 @@ cd "C:\Program Files\mosquitto"
 
 Le terminal 2 affiche `capteurs/test bonjour`.
 
-## Observer les canaux du projet
+## Terminal 2 — Le subscriber
 
 ```powershell
+cd "D:\Projet\SensorCommunity datalake"
+.\env\Scripts\python.exe scripts\11_subscriber.py --config config\config.json
+```
+
+On doit voir l'abonnement à `capteurs/horaire, capteurs/brut en QoS 1`. Dans le terminal 1 :
+`New client connected ... as subscriber_capteurs`.
+
+## Terminal 3 — Rejeu de l'historique
+
+```powershell
+cd "D:\Projet\SensorCommunity datalake"
+.\env\Scripts\python.exe scripts\09_publisher.py --config config\config.json --scenario natif --run-id natif_v1
+```
+
+### Tests de robustesse (avec un `run_id` de test, distinct du rejeu principal)
+
+```powershell
+# Parcours + doublon de transport + messages invalides, sur une journée, lentement
+.\env\Scripts\python.exe scripts\09_publisher.py --config config\config.json --scenario natif --run-id test_parcours --from-date 2025-12-01 --to-date 2025-12-01 --rate 50 --duplicate-every 100 --send-invalid
+
+# Coupure : arrêter le subscriber (Ctrl+C), publier, relancer le subscriber
+.\env\Scripts\python.exe scripts\09_publisher.py --config config\config.json --scenario natif --run-id test_coupure --from-date 2025-12-01 --to-date 2025-12-01 --limit 300
+```
+
+Bilans : `results\publisher_<run_id>.json` et `results\subscriber_<run_id>.json`.
+Contrôle attendu : messages émis = reçus ; reçus = écrits en Silver + doublons + rejets.
+
+## Terminal 3 — Collecte en direct
+
+```powershell
+cd "D:\Projet\SensorCommunity datalake"
+.\env\Scripts\python.exe scripts\10_collector_live.py --config config\config.json --run-id direct_v1
+```
+
+- Un appel à l'API toutes les 5 minutes ; chaque nouveau relevé part sur `capteurs/brut`.
+- Environ 10 minutes après la fin de chaque heure complète, les 94 observations de l'heure
+  partent sur `capteurs/horaire` (`scenario = direct`).
+- La première heure publiée est la première heure **complète** après le lancement.
+- Ctrl+C arrête proprement ; relancer la même commande reprend sans perte ni doublon.
+
+## Terminal 4 — Observer les canaux
+
+```powershell
+cd "C:\Program Files\mosquitto"
 .\mosquitto_sub.exe -h 127.0.0.1 -p 1885 -t capteurs/horaire -v   # observations horaires
 .\mosquitto_sub.exe -h 127.0.0.1 -p 1885 -t capteurs/brut -v      # relevés bruts du direct
 .\mosquitto_sub.exe -h 127.0.0.1 -p 1885 -t "capteurs/#" -v       # tous les canaux du projet
 ```
 
-> Les commandes du subscriber, du publisher et du collecteur seront ajoutées ici au fil de
-> l'écriture des scripts 09, 10 et 11.
+## Téléchargement de l'archive (fenêtre séparée)
+
+```powershell
+cd "D:\Projet\SensorCommunity datalake"
+.\env\Scripts\python.exe scripts\02_download_archive.py --config config\config.json
+```
+
+Plusieurs dizaines d'heures. Ctrl+C pour arrêter, la même commande pour reprendre. Suivi :
+`Get-Content work\logs\02_download_archive.log -Tail 5 -Encoding UTF8`.

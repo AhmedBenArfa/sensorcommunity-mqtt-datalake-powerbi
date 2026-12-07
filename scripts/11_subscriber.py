@@ -1,0 +1,284 @@
+"""Reçoit les observations depuis MQTT et alimente le Data Lake par lots.
+
+Abonné à deux canaux :
+  - `capteurs/horaire` : Bronze (tel que reçu, doublons compris) -> validation (rejets
+    motivés) -> Silver (typage, variables, statut, motif, drapeaux ; une seule
+    réception par event_id) ;
+  - `capteurs/brut` : relevés bruts du direct, Bronze uniquement.
+
+Fonctionne sans intervention après lancement :
+  - `on_message` dépose seulement le message dans une file (aucun traitement lourd) ;
+  - toutes les `lake.batch_seconds` secondes, un lot est traité ;
+  - Ctrl+C : arrêt propre, la file est vidée et le dernier lot écrit, puis un bilan est
+    ajouté à results/subscriber_<run_id>.json.
+
+Le subscriber ne lit jamais source/, work/ ni l'API (invariant 10) : il ne connaît que les
+messages reçus, le registre (pour reconnaître un emplacement) et la configuration.
+Session MQTT persistante (identifiant fixe, clean_session=False) : pendant une coupure,
+le broker garde les messages QoS 1 qui lui sont destinés.
+
+Lancement (le broker doit déjà tourner sur le port 1885) :
+    .\\env\\Scripts\\python.exe scripts\\11_subscriber.py --config config\\config.json
+"""
+
+import argparse
+import json
+import logging
+import queue
+import sys
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+import paho.mqtt.client as mqtt
+import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from common import lake_io  # noqa: E402
+from common.config import load_config  # noqa: E402
+from common.quality import (  # noqa: E402
+    MESSAGE_FIELDS,
+    RUN_ID_PATTERN,
+    STATUS_OK,
+    assess_hours,
+    extract_partition,
+    parse_message,
+    records_to_frame,
+)
+
+LOGGER = logging.getLogger("subscriber")
+
+REGISTRY_FILE = "sensors_registry.csv"
+SILVER_COLUMNS = MESSAGE_FIELDS + [
+    "received_at", "completeness", "pm_ratio", "log_ratio_area", "is_available",
+    "flags", "quality_status", "quality_reason",
+]
+COUNTER_NAMES = ["recus", "rejetes", "doublons", "ecrits_silver", "evaluables", "non_evaluees", "bruts"]
+
+
+def make_client(config, inbox):
+    """Crée le client MQTT, abonné aux deux canaux à chaque (re)connexion.
+
+    Règle : identifiant fixe + clean_session=False = session persistante.
+    """
+    client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=config["mqtt"]["subscriber_client_id"],
+                         clean_session=False)
+    topics = [config["mqtt"]["topic_hourly"], config["mqtt"]["topic_raw"]]
+    qos = config["mqtt"]["qos"]
+
+    def on_connect(client, userdata, flags, reason_code, properties):
+        """À chaque (re)connexion : s'abonner aux deux canaux du projet."""
+        if reason_code.is_failure:
+            LOGGER.error("Connexion refusée par le broker : %s", reason_code)
+            return
+        LOGGER.info("Connecté (session déjà présente sur le broker : %s) ; abonnement à %s en QoS %s",
+                    flags.session_present, ", ".join(topics), qos)
+        client.subscribe([(topic, qos) for topic in topics])
+
+    def on_disconnect(client, userdata, disconnect_flags, reason_code, properties):
+        """Signale une déconnexion ; Paho se reconnecte seul si elle est inattendue."""
+        if reason_code.is_failure:
+            LOGGER.warning("Déconnexion inattendue du broker (%s) ; reconnexion automatique", reason_code)
+        else:
+            LOGGER.info("Déconnecté du broker (%s)", reason_code)
+
+    def on_message(client, userdata, message):
+        """Dépose le message dans la file, avec l'heure de réception UTC."""
+        inbox.put((message.payload, message.topic, message.qos, datetime.now(timezone.utc)))
+
+    client.on_connect = on_connect
+    client.on_disconnect = on_disconnect
+    client.on_message = on_message
+    return client
+
+
+class RunState:
+    """Mémoire du subscriber pour un rejeu : event_id déjà vus et compteurs."""
+
+    def __init__(self, lake_root, scenario, run_id):
+        """Recharge les event_id déjà présents dans Silver (reprise après arrêt)."""
+        self.scenario = scenario
+        self.run_id = run_id
+        self.silver_dir = lake_io.partition_dir(lake_root, "silver", scenario, run_id)
+        self.seen = lake_io.read_event_ids(self.silver_dir)
+        self.counters = dict.fromkeys(COUNTER_NAMES, 0)
+        if self.seen:
+            LOGGER.info("Reprise : %d event_id déjà présents dans Silver pour %s/%s",
+                        len(self.seen), scenario, run_id)
+
+
+def get_state(states, lake_root, scenario, run_id):
+    """Renvoie la mémoire d'un rejeu, en la créant à la première rencontre."""
+    key = (scenario, run_id)
+    if key not in states:
+        states[key] = RunState(lake_root, scenario, run_id)
+    return states[key]
+
+
+def drain(inbox):
+    """Vide la file de réception et renvoie tous les messages en attente."""
+    messages = []
+    while True:
+        try:
+            messages.append(inbox.get_nowait())
+        except queue.Empty:
+            return messages
+
+
+def bronze_row(raw, topic, qos, received_at):
+    """Ligne Bronze : le message tel que reçu et ses métadonnées de réception.
+
+    Règle : un octet non UTF-8 est noté \\xNN au lieu d'être perdu.
+    """
+    return {"received_at": received_at.isoformat(), "topic": topic, "qos": qos,
+            "raw": raw.decode("utf-8", errors="backslashreplace")}
+
+
+def raw_run_id(raw, unknown):
+    """run_id d'un relevé brut du direct (enveloppe du collecteur), ou `unknown`."""
+    try:
+        payload = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return unknown
+    run_id = payload.get("run_id") if isinstance(payload, dict) else None
+    return run_id if isinstance(run_id, str) and RUN_ID_PATTERN.match(run_id) else unknown
+
+
+def process_batch(messages, states, context, batch_number):
+    """Traite un lot : Bronze, rejets, Silver.
+
+    Entrée : messages reçus depuis le dernier lot, mémoire des rejeux, contexte
+    (racine du lac, canaux, emplacements connus, configuration), numéro du lot.
+    Sortie : compteurs du lot.
+    Règle : Bronze reçoit tout ; Silver une seule réception par event_id ; un
+    message rejeté n'arrête pas le traitement des autres.
+    """
+    lake_root, config = context["lake_root"], context["config"]
+    batch = dict.fromkeys(COUNTER_NAMES, 0)
+    hourly_rows, raw_rows, reject_rows, new_records = {}, {}, {}, {}
+
+    for raw, topic, qos, received_at in messages:
+        row = bronze_row(raw, topic, qos, received_at)
+        if topic == context["topic_raw"]:
+            run_id = raw_run_id(raw, lake_io.UNKNOWN)
+            raw_rows.setdefault(run_id, []).append(row)
+            batch["bruts"] += 1
+            get_state(states, lake_root, "direct", run_id).counters["bruts"] += 1
+            continue
+
+        scenario, run_id = extract_partition(raw, lake_io.UNKNOWN)
+        state = get_state(states, lake_root, scenario, run_id)
+        state.counters["recus"] += 1
+        batch["recus"] += 1
+        hourly_rows.setdefault((scenario, run_id), []).append(row)
+
+        record, reason = parse_message(raw, context["locations"])
+        if reason:
+            reject_rows.setdefault(run_id, []).append({**row, "reason": reason})
+            state.counters["rejetes"] += 1
+            batch["rejetes"] += 1
+            continue
+        if record["event_id"] in state.seen:
+            state.counters["doublons"] += 1
+            batch["doublons"] += 1
+            continue
+        state.seen.add(record["event_id"])
+        record["received_at"] = received_at
+        new_records.setdefault((scenario, run_id), []).append(record)
+
+    for (scenario, run_id), rows in hourly_rows.items():
+        lake_io.append_jsonl(lake_io.bronze_hourly_path(lake_root, scenario, run_id), rows)
+    for run_id, rows in raw_rows.items():
+        lake_io.append_jsonl(lake_io.bronze_raw_path(lake_root, run_id), rows)
+    for run_id, rows in reject_rows.items():
+        lake_io.append_jsonl(lake_io.rejects_path(lake_root, run_id), rows)
+
+    for (scenario, run_id), records in new_records.items():
+        silver = assess_hours(records_to_frame(records), config)[SILVER_COLUMNS]
+        state = states[(scenario, run_id)]
+        lake_io.write_part(state.silver_dir, silver, batch_number)
+        evaluable = int((silver["quality_status"] == STATUS_OK).sum())
+        for name, value in [("ecrits_silver", len(silver)), ("evaluables", evaluable),
+                            ("non_evaluees", len(silver) - evaluable)]:
+            state.counters[name] += value
+            batch[name] += value
+    return batch
+
+
+def write_summaries(states, results_dir, session_start):
+    """Ajoute le bilan de cette session au fichier de chaque rejeu rencontré (rien n'est écrasé)."""
+    results_dir.mkdir(parents=True, exist_ok=True)
+    for (scenario, run_id), state in states.items():
+        path = results_dir / f"subscriber_{run_id}.json"
+        content = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {"sessions": []}
+        content["sessions"].append({
+            "scenario": scenario,
+            "debut_utc": session_start.isoformat(),
+            "fin_utc": datetime.now(timezone.utc).isoformat(),
+            **state.counters,
+            "event_id_distincts_en_silver": len(state.seen),
+        })
+        path.write_text(json.dumps(content, ensure_ascii=False, indent=2), encoding="utf-8")
+        LOGGER.info("Bilan %s/%s ajouté à %s", scenario, run_id, path)
+
+
+def run_batch(messages, states, context, batch_number, label):
+    """Traite un lot s'il y a des messages et l'affiche."""
+    if not messages:
+        return batch_number
+    batch_number += 1
+    counts = process_batch(messages, states, context, batch_number)
+    LOGGER.info("%s %d : %s", label, batch_number, ", ".join(f"{k} {v}" for k, v in counts.items() if v))
+    return batch_number
+
+
+def main():
+    """Point d'entrée : connexion, boucle des lots, arrêt propre sur Ctrl+C."""
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--config", required=True, help="Chemin de config.json")
+    parser.add_argument("--duration", type=float,
+                        help="Arrêt propre automatique après N secondes (tests) ; sans option : Ctrl+C")
+    args = parser.parse_args()
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    config = load_config(args.config)
+
+    registry = pd.read_csv(config["resolved_paths"]["registry"] / REGISTRY_FILE, dtype={"location_id": "int64"})
+    context = {
+        "lake_root": config["resolved_paths"]["datalake"],
+        "topic_raw": config["mqtt"]["topic_raw"],
+        "locations": set(registry["location_id"]),
+        "config": config,
+    }
+    batch_seconds = config["lake"]["batch_seconds"]
+    inbox, states = queue.Queue(), {}
+    session_start = datetime.now(timezone.utc)
+
+    client = make_client(config, inbox)
+    LOGGER.info("Connexion au broker %s:%s", config["mqtt"]["host"], config["mqtt"]["port"])
+    client.connect(config["mqtt"]["host"], config["mqtt"]["port"], keepalive=60)
+    client.loop_start()
+    LOGGER.info("En attente de messages ; écriture par lots toutes les %s s ; Ctrl+C pour arrêter", batch_seconds)
+
+    batch_number = 0
+    next_batch = time.monotonic() + batch_seconds
+    stop_at = time.monotonic() + args.duration if args.duration else None
+    try:
+        while stop_at is None or time.monotonic() < stop_at:
+            time.sleep(max(0.0, min(0.5, next_batch - time.monotonic())))
+            if time.monotonic() < next_batch:
+                continue
+            next_batch += batch_seconds
+            batch_number = run_batch(drain(inbox), states, context, batch_number, "Lot")
+        LOGGER.info("Durée demandée écoulée : arrêt propre")
+    except KeyboardInterrupt:
+        LOGGER.info("Arrêt demandé : vidage de la file et du dernier lot")
+    finally:
+        client.disconnect()
+        client.loop_stop()
+        run_batch(drain(inbox), states, context, batch_number, "Dernier lot")
+        write_summaries(states, config["resolved_paths"]["results"], session_start)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

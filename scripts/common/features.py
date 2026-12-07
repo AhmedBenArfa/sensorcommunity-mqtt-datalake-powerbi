@@ -123,3 +123,42 @@ def area_median(hours, eligible_column="base_eligible"):
     }).reindex(all_hours)
     result["area_n_sensors"] = result["area_n_sensors"].fillna(0).astype("int64")
     return result.reset_index()
+
+
+def location_calendar(location_ids, hours):
+    """Calendrier complet : chaque emplacement x chaque heure.
+
+    Entrée : identifiants d'emplacement, heures UTC (début d'heure).
+    Sortie : DataFrame (location_id, hour_utc).
+    Règle : c'est la colonne vertébrale de la table horaire ; sans elle, une heure
+    silencieuse disparaîtrait et la disponibilité serait surestimée.
+    """
+    index = pd.MultiIndex.from_product([sorted(location_ids), hours], names=["location_id", "hour_utc"])
+    return index.to_frame(index=False)
+
+
+def join_location_hours(calendar, registry, pm_hours, climate_hours):
+    """Joint les agrégats horaires des particules et du climat sur le calendrier.
+
+    Entrée : calendrier, registre, agrégats capteur-heure des particules
+    (`pm10_median`, `pm25_median`, `n_readings`, `max_gap_min`) et du climat.
+    Sortie : (table emplacement-heure, agrégat particules par emplacement,
+    agrégat climat par emplacement) ; les deux derniers servent aux contrôles.
+    Règle : on agrège AVANT de joindre ; jointures gauches sur le calendrier (aucune
+    heure perdue) ; `validate` arrête tout si une clé censée unique ne l'est pas.
+    Une heure sans relevé garde `n_readings = 0` et 60 minutes de silence.
+    """
+    pm = pm_hours.merge(registry[["location_id", "pm_sensor_id"]], left_on="sensor_id",
+                        right_on="pm_sensor_id", how="inner", validate="many_to_one")
+    pm = pm.drop(columns=["sensor_id", "pm_sensor_id"])
+    climate = climate_hours.merge(registry[["location_id", "climate_sensor_id"]], left_on="sensor_id",
+                                  right_on="climate_sensor_id", how="inner", validate="many_to_one")
+    climate = climate.drop(columns=["sensor_id", "climate_sensor_id", "max_gap_min"])
+    climate = climate.rename(columns={"n_readings": "climate_n_readings"})
+
+    table = calendar.merge(pm, on=["location_id", "hour_utc"], how="left", validate="one_to_one")
+    table = table.merge(climate, on=["location_id", "hour_utc"], how="left", validate="one_to_one")
+    table["n_readings"] = table["n_readings"].fillna(0).astype("int64")
+    table["climate_n_readings"] = table["climate_n_readings"].fillna(0).astype("int64")
+    table["max_gap_min"] = table["max_gap_min"].fillna(float(MINUTES_PER_HOUR))
+    return table, pm, climate

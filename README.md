@@ -296,8 +296,9 @@ Documentation PDF (une fiche par étape + dossier complet dans `docs/pdf/`) :
 | 1 | `02_download_archive.py` (en cours, plusieurs jours), `03_fetch_weather.py` | 🔶 |
 | 1 | `common/features.py`, `common/quality.py`, `04_prepare_observations.py`, conventions de calcul (essai validé, exécution complète après l'archive) | 🔶 |
 | 1 | `05_split_periods.py` | ⬜ |
-| 2 | `common/quality.py`, publisher, subscriber jusqu'à Silver | ⬜ |
-| 2 | Tests doublon et message invalide | ⬜ |
+| 2 | `common/quality.py`, publisher, subscriber jusqu'à Silver (testés hors broker) | 🔶 |
+| 2 | Tests doublon et message invalide (hors broker ✅, à travers Mosquitto ⬜) | 🔶 |
+| 2 | `10_collector_live.py` : direct jusqu'à Bronze et Silver (testé hors broker) | 🔶 |
 | 2 | `06_fit_stat_rule.py` | ⬜ |
 | 3 | Isolation Forest, seuils, Gold, export, collecteur en direct, évaluation | ⬜ |
 | 4 | Power BI, échantillons, README final | ⬜ |

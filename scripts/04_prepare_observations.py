@@ -129,80 +129,40 @@ def check(checks, name, passed, **details):
     LOGGER.info("Contrôle %-38s %s %s", name, "OK" if passed else "ÉCHEC", details or "")
 
 
-def build_calendar(registry, days):
-    """Calendrier complet : chaque emplacement du registre x chaque heure de la période.
+def join_families(registry, days, pm_hours, climate_hours, checks):
+    """Calendrier complet puis jointure des deux familles, avec contrôles de conservation.
 
-    Règle : c'est la colonne vertébrale de la table ; sans elle, une heure silencieuse
-    disparaîtrait et la disponibilité serait surestimée.
+    Règle : le calcul est fait par `features.join_location_hours`, la même fonction que
+    le collecteur en direct ; ici on vérifie en plus qu'aucun relevé n'est perdu ni ajouté.
     """
     hours = pd.date_range(pd.Timestamp(days[0], tz="UTC"),
                           pd.Timestamp(days[-1], tz="UTC") + pd.Timedelta(hours=23), freq="h")
-    index = pd.MultiIndex.from_product([registry["location_id"].sort_values(), hours],
-                                       names=["location_id", "hour_utc"])
-    return index.to_frame(index=False)
-
-
-def join_families(calendar, registry, pm_hours, climate_hours, checks):
-    """Joint particules et climat sur le calendrier, avec contrôles.
-
-    Règle : jointures gauches sur le calendrier (aucune heure perdue), `validate`
-    fait échouer pandas si une clé censée unique ne l'est pas.
-    """
-    pm = pm_hours.merge(registry[["location_id", "pm_sensor_id"]], left_on="sensor_id",
-                        right_on="pm_sensor_id", how="inner", validate="many_to_one")
-    pm = pm.drop(columns=["sensor_id", "pm_sensor_id"])
-    climate = climate_hours.merge(registry[["location_id", "climate_sensor_id"]], left_on="sensor_id",
-                                  right_on="climate_sensor_id", how="inner", validate="many_to_one")
-    climate = climate.drop(columns=["sensor_id", "climate_sensor_id", "max_gap_min"])
-    climate = climate.rename(columns={"n_readings": "climate_n_readings"})
-
-    table = calendar.merge(pm, on=["location_id", "hour_utc"], how="left", validate="one_to_one")
-    table = table.merge(climate, on=["location_id", "hour_utc"], how="left", validate="one_to_one")
-
-    # Aucun relevé perdu ni ajouté par les jointures
-    check(checks, "releves_particules_conserves",
-          int(pm["n_readings"].sum()) == int(table["n_readings"].fillna(0).sum()),
-          agregat=int(pm["n_readings"].sum()), table=int(table["n_readings"].fillna(0).sum()))
+    calendar = features.location_calendar(registry["location_id"], hours)
+    table, pm, climate = features.join_location_hours(calendar, registry, pm_hours, climate_hours)
+    check(checks, "releves_particules_conserves", int(pm["n_readings"].sum()) == int(table["n_readings"].sum()),
+          agregat=int(pm["n_readings"].sum()), table=int(table["n_readings"].sum()))
     check(checks, "releves_climat_conserves",
-          int(climate["climate_n_readings"].sum()) == int(table["climate_n_readings"].fillna(0).sum()),
-          agregat=int(climate["climate_n_readings"].sum()),
-          table=int(table["climate_n_readings"].fillna(0).sum()))
-    check(checks, "heures_particules_toutes_dans_calendrier", len(pm) == int(table["n_readings"].notna().sum()),
-          agregat=int(len(pm)), table=int(table["n_readings"].notna().sum()))
-
-    # Heures silencieuses : présentes, avec 0 relevé et 60 minutes de silence
-    table["n_readings"] = table["n_readings"].fillna(0).astype("int64")
-    table["climate_n_readings"] = table["climate_n_readings"].fillna(0).astype("int64")
-    table["max_gap_min"] = table["max_gap_min"].fillna(float(features.MINUTES_PER_HOUR))
+          int(climate["climate_n_readings"].sum()) == int(table["climate_n_readings"].sum()),
+          agregat=int(climate["climate_n_readings"].sum()), table=int(table["climate_n_readings"].sum()))
+    check(checks, "heures_particules_toutes_dans_calendrier",
+          len(pm) == int((table["n_readings"] > 0).sum()),
+          agregat=int(len(pm)), table=int((table["n_readings"] > 0).sum()))
     return table
 
 
 def add_zone_and_quality(table, config):
-    """Éligibilité, médiane de zone, variables dérivées, motifs et drapeaux.
+    """Éligibilité de base, médiane de zone, puis variables, motifs et drapeaux.
 
     Sortie : (table emplacement-heure complète, table zone-heure).
+    Règle : la médiane de zone ne compte que les emplacements éligibles de base ;
+    le reste du jugement est fait par `quality.assess_hours`, la même fonction que Silver.
     """
-    aggregation = config["aggregation"]
-    min_readings = require(config, "aggregation.min_readings")
-    interval = require(config, "aggregation.expected_interval_seconds")
-    pm_min = require(config, "quality.pm_min")
-    pm_max = require(config, "quality.pm_max")
-    humidity_flag = require(config, "quality.humidity_flag")
-    availability = config["indicators"]["availability_threshold"]
-
-    base = quality.base_reason(table, min_readings, pm_min, pm_max)
+    base = quality.base_reason(table, require(config, "aggregation.min_readings"),
+                               require(config, "quality.pm_min"), require(config, "quality.pm_max"))
     table["base_eligible"] = base == ""
     zone = features.area_median(table)
     table = table.merge(zone, on="hour_utc", how="left", validate="many_to_one")
-
-    reason = quality.final_reason(base, table["area_n_sensors"], aggregation["min_area_sensors"])
-    table["completeness"] = features.completeness(table["n_readings"], interval)
-    table["pm_ratio"] = features.pm_ratio(table["pm25_median"], table["pm10_median"])
-    table["log_ratio_area"] = features.log_ratio_area(table["pm25_median"], table["area_pm25_median"])
-    table["is_available"] = (table["completeness"] >= availability).astype("int64")
-    table["quality_reason"] = reason
-    table["quality_status"] = quality.quality_status(reason)
-    table["flags"] = quality.flags(table, humidity_flag, availability)
+    table = quality.assess_hours(table, config)
     return table[OUTPUT_COLUMNS], zone
 
 
@@ -248,8 +208,7 @@ def main():
     check(checks, "cle_capteur_heure_unique_climat",
           not climate_hours.duplicated(["sensor_id", "hour_utc"]).any())
 
-    calendar = build_calendar(registry, days)
-    table = join_families(calendar, registry, pm_hours, climate_hours, checks)
+    table = join_families(registry, days, pm_hours, climate_hours, checks)
     expected_rows = len(registry) * len(days) * 24
     check(checks, "lignes_egales_emplacements_x_heures", len(table) == expected_rows,
           lignes=int(len(table)), attendues=expected_rows)
