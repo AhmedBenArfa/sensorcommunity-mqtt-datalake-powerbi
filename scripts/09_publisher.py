@@ -104,10 +104,13 @@ def build_message(row, run_id, scenario):
     return {field: message[field] for field in MESSAGE_FIELDS}
 
 
-def invalid_messages(run_id, scenario):
+def invalid_messages(run_id, scenario, location_id):
     """Messages volontairement invalides pour tester les rejets.
 
+    Entrée : run_id, scénario, un emplacement réel du rejeu.
     Sortie : liste de (description, charge utile en bytes).
+    Règle : le message « mesure en texte » porte un emplacement réel, pour que le rejet
+    vienne bien de la mesure et non de l'emplacement.
     """
     hour = "2026-01-01T00:00:00Z"
     return [
@@ -115,8 +118,9 @@ def invalid_messages(run_id, scenario):
         ("location_id absent", json.dumps({"event_id": f"{run_id}:x:{hour}", "run_id": run_id,
                                            "scenario": scenario, "hour_utc": hour, "n_readings": 1,
                                            "area_n_sensors": 1}).encode("utf-8")),
-        ("mesure en texte", json.dumps({"event_id": make_event_id(run_id, -1, hour), "run_id": run_id,
-                                        "scenario": scenario, "location_id": -1, "hour_utc": hour,
+        ("mesure en texte", json.dumps({"event_id": make_event_id(run_id, location_id, hour),
+                                        "run_id": run_id, "scenario": scenario,
+                                        "location_id": location_id, "hour_utc": hour,
                                         "n_readings": 1, "area_n_sensors": 1,
                                         "pm25_median": "beaucoup"}).encode("utf-8")),
     ]
@@ -170,7 +174,8 @@ def main():
     clock_start = time.monotonic()
 
     if args.send_invalid:
-        for description, payload in invalid_messages(args.run_id, args.scenario):
+        for description, payload in invalid_messages(args.run_id, args.scenario,
+                                                     int(hours["location_id"].iloc[0])):
             pending.append(client.publish(topic, payload, qos=qos))
             invalid += 1
             LOGGER.info("Message invalide envoyé : %s", description)
