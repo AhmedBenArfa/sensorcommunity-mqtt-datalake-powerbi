@@ -112,7 +112,23 @@ Structure d'un relevé (exemple réel, Stuttgart) :
 
 ## 3. Open-Meteo
 
-À compléter à l'écriture de `03_fetch_weather.py`.
+Adresse : `https://archive-api.open-meteo.com/v1/archive` · sans clé · CC BY 4.0.
+
+- Paramètres envoyés : `latitude=48.78`, `longitude=9.18` (centre de la zone),
+  `start_date`, `end_date`, `hourly=wind_speed_10m,precipitation,relative_humidity_2m,temperature_2m`,
+  `timeformat=unixtime`, `timezone=GMT`. Un appel par année civile de la période (deux).
+- Point de grille réellement utilisé par l'API : **48,8225 / 9,1525**, altitude 255 m, à
+  environ 5 km du centre demandé. La même météo vaut pour toute la zone (maille large).
+- `time` : secondes depuis 1970 en UTC (`utc_offset_seconds = 0`).
+- Bilan du 2026-12-07 : **8 760 heures** obtenues pour 8 760 attendues (365 jours × 24), aucune
+  valeur absente.
+
+| Variable | Unité | Sens |
+| --- | --- | --- |
+| `wind_speed_10m` | km/h | Vent à 10 m : un vent faible favorise l'accumulation des particules |
+| `precipitation` | mm | Pluie de l'heure : lessive l'air |
+| `relative_humidity_2m` | % | Humidité de la zone, à comparer à celle du capteur |
+| `temperature_2m` | °C | Température de la zone |
 
 ## 4. Zones candidates
 

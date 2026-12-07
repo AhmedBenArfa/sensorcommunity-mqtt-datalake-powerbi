@@ -292,9 +292,9 @@ Documentation PDF (une fiche par étape + dossier complet dans `docs/pdf/`) :
 | 1 | Test Mosquitto `capteurs/test` sur le port 1885 | ⬜ |
 | 1 | `common/api_client.py`, exploration de l'archive et de l'API, dictionnaire des données | ✅ |
 | 1 | `00_count_zones.py` : emplacements utilisables par ville candidate | ✅ |
-| 1 | `01_select_sensors.py` écrit ; choix de la zone, registre figé | 🔶 |
-| 1 | `02_download_archive.py`, `03_fetch_weather.py` | ⬜ |
-| 1 | `common/features.py`, `04_prepare_observations.py`, conventions de calcul | ⬜ |
+| 1 | `01_select_sensors.py`, zone Stuttgart, registre figé (94 emplacements) | ✅ |
+| 1 | `02_download_archive.py` (en cours, plusieurs jours), `03_fetch_weather.py` | 🔶 |
+| 1 | `common/features.py`, `common/quality.py`, `04_prepare_observations.py`, conventions de calcul (essai validé, exécution complète après l'archive) | 🔶 |
 | 1 | `05_split_periods.py` | ⬜ |
 | 2 | `common/quality.py`, publisher, subscriber jusqu'à Silver | ⬜ |
 | 2 | Tests doublon et message invalide | ⬜ |

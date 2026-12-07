@@ -13,9 +13,9 @@
     "samples": "samples"
   },
   "zone": {
-    "name": null,
-    "box": null,
-    "center": null
+    "name": "Stuttgart",
+    "box": "48.69,9.04,48.87,9.32",
+    "center": "48.78,9.18"
   },
   "exploration": {
     "candidate_zones": [
@@ -58,14 +58,23 @@
     "selection_calls": 3
   },
   "period": {
-    "start": null,
-    "end": null
+    "start": "2025-12-01",
+    "end": "2026-11-30"
+  },
+  "weather": {
+    "variables": [
+      "wind_speed_10m",
+      "precipitation",
+      "relative_humidity_2m",
+      "temperature_2m"
+    ]
   },
   "http": {
     "user_agent": "sensorcommunity-mqtt-datalake-powerbi/0.1 (+https://github.com/AhmedBenArfa/sensorcommunity-mqtt-datalake-powerbi)",
     "timeout_seconds": 60,
     "max_attempts": 3,
     "retry_pause_seconds": 10,
+    "outage_pause_seconds": 300,
     "archive_pause_seconds": 0.5,
     "archive_base_url": "https://archive.sensor.community",
     "live_filter_url": "https://data.sensor.community/airrohr/v1/filter",
@@ -85,8 +94,8 @@
     "episode_reference": null
   },
   "quality": {
-    "pm_min": null,
-    "pm_max": null,
+    "pm_min": 0,
+    "pm_max": 999.9,
     "humidity_flag": null
   },
   "mqtt": {

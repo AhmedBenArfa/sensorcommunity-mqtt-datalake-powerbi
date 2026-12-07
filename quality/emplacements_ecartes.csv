@@ -1,0 +1,55 @@
+location_id,lat,lon,sensor_types,sensor_ids,quality_reason
+319,48.764,9.174,SDS011,673,sans_capteur_climat
+335,48.694,9.12,SDS011,703,sans_capteur_climat
+380,48.738,9.214,SDS011,793,sans_capteur_climat
+502,48.746,9.214,SDS011,1026,sans_capteur_climat
+1158,48.75,9.078,SDS011,2299,sans_capteur_climat
+1810,48.72,9.094,SDS011,3591,sans_capteur_climat
+1939,48.72,9.166,SDS011,3847,sans_capteur_climat
+2170,48.794,9.182,SDS011,4313,sans_capteur_climat
+2433,48.768,9.154,SDS011,4837,sans_capteur_climat
+2693,48.822,9.062,SDS011,5341,sans_capteur_climat
+3309,48.708,9.29,SDS011,6551,sans_capteur_climat
+3443,48.812,9.112,SDS011,6809,sans_capteur_climat
+3617,48.836,9.172,SDS011,7150,sans_capteur_climat
+3822,48.784,9.174,SDS011,7561,sans_capteur_climat
+4129,48.718,9.1,SDS011,8175,sans_capteur_climat
+4133,48.752,9.088,SDS011,8183,sans_capteur_climat
+4618,48.818,9.088,DHT22,9167,sans_capteur_particules
+4781,48.776,9.2,DNMS (Laerm)|SDS011,9485|9486,sans_capteur_climat
+5806,48.748,9.278,SDS011,11498,sans_capteur_climat
+5931,48.832,9.072,DHT22,11748,sans_capteur_particules
+6123,48.864,9.2,SDS011,12118,sans_capteur_climat
+6608,48.79,9.198,SDS011,13083,sans_capteur_climat
+7726,48.82,9.248,SDS011,15246,sans_capteur_climat
+9686,48.832,9.126,SDS011,19107,sans_capteur_climat
+9900,48.738,9.306,SDS011,4652,sans_capteur_climat
+13966,48.828,9.064,SDS011,26113,sans_capteur_climat
+16257,48.7714493,9.18369540421,SDS011,11741,sans_capteur_climat
+18384,48.86,9.188,DHT22,31819,sans_capteur_particules
+21496,48.81315039747,9.15812641382,SDS011,35392,sans_capteur_climat
+23227,48.78,9.21,SDS011,37047,sans_capteur_climat
+23678,48.778,9.16,DNMS (Laerm),37833,sans_capteur_particules
+23855,48.8325646,9.1173045749,SDS011,38047,sans_capteur_climat
+24448,48.814,9.086,Radiation Si22G,38695,sans_capteur_particules
+25653,48.734,9.11,Radiation Si22G,39976,sans_capteur_particules
+29352,48.708,9.29,BME280|DNMS (Laerm)|SPS30,43740|43741|48148,sans_capteur_particules
+29923,48.718,9.272,SDS011,44248,sans_capteur_climat
+32440,48.77895659073,9.15962714069,BME280|Radiation Si22G,31122|31123,sans_capteur_particules
+34538,48.836,9.174,DHT22,48744,sans_capteur_particules
+45999,48.808,9.182,SDS011,146,sans_capteur_climat
+52726,48.852,9.152,SDS011|SHT31,65971|65972,sans_capteur_climat
+56626,48.81132403114,9.23109859228,SDS011,69437,sans_capteur_climat
+58320,48.804,9.252,DHT22,70734,sans_capteur_particules
+64227,48.724,9.104,SDS011,75634,sans_capteur_climat
+70244,48.792,9.172,BME280|PMS5003,60374|60375,interieur
+73860,48.866,9.316,SDS011,83290,sans_capteur_climat
+75049,48.73755748268,9.22731399536,BME280,84813,sans_capteur_particules
+77050,48.738,9.302,SDS011,86403,sans_capteur_climat
+79765,48.846,9.16,DHT22,774,sans_capteur_particules
+87554,48.81849016493,9.16959643375,BME280|SDS011,95380|95381,interieur
+89352,48.834,9.164,SDS011,2480,sans_capteur_climat
+90089,48.73794221382,9.21572327611,DHT22,45545,interieur
+93522,48.786,9.192,SDS011,100226,sans_capteur_climat
+95293,48.74,9.306,BME280|SPS30,101677|101678,sans_capteur_particules
+95369,48.772,9.148,HTU21D|SDS011,101767|101768,sans_capteur_climat

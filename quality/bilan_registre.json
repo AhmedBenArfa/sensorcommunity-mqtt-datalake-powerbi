@@ -1,0 +1,28 @@
+{
+  "zone": "Stuttgart",
+  "box": "48.69,9.04,48.87,9.32",
+  "cree_le": "2026-12-07T21:14:35+00:00",
+  "tous_controles_ok": true,
+  "effectifs": {
+    "releves_recus": 1648,
+    "emplacements_vus": 148,
+    "emplacements_retenus": 94,
+    "emplacements_ecartes": 54,
+    "ecartes_par_motif": {
+      "interieur": 3,
+      "sans_capteur_climat": 38,
+      "sans_capteur_particules": 13
+    },
+    "retenus_par_type_climat": {
+      "BME280": 35,
+      "DHT22": 59
+    }
+  },
+  "controles": {
+    "partition_emplacements": true,
+    "location_id_unique": true,
+    "capteur_particules_unique": true,
+    "capteur_climat_unique": true,
+    "effectif_dans_la_cible": true
+  }
+}
