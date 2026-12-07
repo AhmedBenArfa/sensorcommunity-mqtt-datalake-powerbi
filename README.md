@@ -245,6 +245,16 @@ Tous les scripts lisent `config/config.json`.
 
 > Cette section est tenue à jour au fil de l'écriture des scripts (voir l'état d'avancement).
 
+Lire une couche du Data Lake (lecture seule), par exemple pour suivre un emplacement de
+Bronze à Silver :
+
+```powershell
+.\env\Scripts\python.exe scripts\outils\lire_couche.py --config config\config.json --couche silver --run-id <run_id> --location-id 347
+```
+
+Démonstration pas à pas, avec toutes les commandes et les résultats attendus :
+`docs/scenario_demonstration.md` (et `docs/pdf/scenario_demonstration.pdf`).
+
 Documentation PDF (une fiche par étape + dossier complet dans `docs/pdf/`) :
 
 ```powershell
@@ -271,14 +281,15 @@ Documentation PDF (une fiche par étape + dossier complet dans `docs/pdf/`) :
 │   ├── 12 à 15                    export, injections, évaluation, mesures du pipeline
 │   ├── run_checks.py              contrôles transverses
 │   ├── common/                    config, api_client, features, quality, detectors, lake_io
-│   └── outils/                    docs_vers_pdf.py
+│   └── outils/                    docs_vers_pdf.py, lire_couche.py, profil_archive.py
 ├── datalake/                      bronze/ silver/ gold/ (non versionné)
 ├── models/                        références, modèle, seuils, manifeste des périodes
 ├── quality/                       emplacements écartés, contrôles de jointure, jours manquants
 ├── reference/                     référence séparée des injections
 ├── samples/                       petit échantillon de chaque couche
 ├── results/                       évaluation, cas examinés, mesures du pipeline
-├── docs/                          dictionnaire, conventions de calcul, journal, mesures DAX
+├── docs/                          dictionnaire, conventions de calcul, journal, guide des terminaux,
+│                                  scénario de démonstration, mesures DAX
 │   ├── etapes/                    une fiche par étape réalisée
 │   └── pdf/                       les mêmes documents en PDF
 └── powerbi/                       projet du rapport

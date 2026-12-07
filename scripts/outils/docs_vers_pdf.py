@@ -29,6 +29,7 @@ PDF_DIR = DOCS_DIR / "pdf"
 # Ordre des documents dans le dossier complet : les étapes d'abord, puis les références
 REFERENCE_DOCS = [
     "guide_terminaux.md",
+    "scenario_demonstration.md",
     "dictionnaire_donnees.md",
     "conventions_calcul.md",
     "mesures_dax.md",
