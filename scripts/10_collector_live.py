@@ -184,14 +184,26 @@ def build_hourly_message(row, run_id):
     return {field: message[field] for field in quality.MESSAGE_FIELDS}
 
 
-def publish_all(client, topic, qos, payloads):
+def publish_all(client, topic, qos, payloads, require_connection):
     """Publie des messages et attend la confirmation du broker.
 
+    Entrée : client, canal, QoS, messages, et s'il faut un broker joignable pour publier.
     Sortie : True si tous sont confirmés.
+    Règle : si Mosquitto est arrêté, le collecteur ne s'arrête pas. Les relevés bruts
+    restent en file dans le client et partent à la reconnexion (`require_connection`
+    faux) ; une heure close n'est publiée que broker joignable, sinon elle est
+    réessayée au cycle suivant, ce qui évite de la publier deux fois.
     """
+    if require_connection and not client.is_connected():
+        LOGGER.warning("Broker injoignable : publication sur %s reportée au cycle suivant", topic)
+        return False
     pending = [client.publish(topic, payload, qos=qos) for payload in payloads]
-    for info in pending:
-        info.wait_for_publish(timeout=PUBLISH_TIMEOUT_SECONDS)
+    try:
+        for info in pending:
+            info.wait_for_publish(timeout=PUBLISH_TIMEOUT_SECONDS)
+    except (RuntimeError, ValueError) as error:
+        LOGGER.warning("Broker injoignable (%s) : messages gardés en file jusqu'à la reconnexion", error)
+        return False
     return all(info.is_published() for info in pending)
 
 
@@ -211,7 +223,8 @@ def poll_once(api, url, registry_sensors, state, client, config, run_id):
     published_at = datetime.now(timezone.utc).isoformat()
     payloads = [json.dumps({"run_id": run_id, "published_at": published_at, "reading": r},
                            ensure_ascii=False).encode("utf-8") for r in new]
-    if payloads and not publish_all(client, config["mqtt"]["topic_raw"], config["mqtt"]["qos"], payloads):
+    if payloads and not publish_all(client, config["mqtt"]["topic_raw"], config["mqtt"]["qos"], payloads,
+                                    require_connection=False):
         LOGGER.warning("Relevés bruts non tous confirmés par le broker")
     by_hour = {}
     for reading in new:
@@ -242,7 +255,8 @@ def close_hours(registry, state, client, config, run_id, now):
             table = hourly_observations(registry, hour, state.read_buffer(hour_text), config)
             payloads = [json.dumps(build_hourly_message(row, run_id), ensure_ascii=False,
                                    allow_nan=False).encode("utf-8") for row in table.to_dict("records")]
-            if publish_all(client, config["mqtt"]["topic_hourly"], config["mqtt"]["qos"], payloads):
+            if publish_all(client, config["mqtt"]["topic_hourly"], config["mqtt"]["qos"], payloads,
+                           require_connection=True):
                 state.published.add(hour_text)
                 state.save()
                 state.buffer_path(hour_text).unlink(missing_ok=True)

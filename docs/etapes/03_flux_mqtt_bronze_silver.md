@@ -83,6 +83,26 @@ saturée) arrive en Silver avec `quality_status = non_evaluee`, motif `pm10_nul`
 Bilans : `results/publisher_test_parcours.json`, `results/subscriber_test_parcours.json`,
 `results/publisher_test_coupure.json`, `results/subscriber_test_coupure.json`.
 
+## 7. Bronze se prolonge, Mosquitto transporte
+
+- Mosquitto ne garde rien durablement ; c'est le subscriber qui écrit le Data Lake sur le
+  disque. Fermer le broker n'efface ni Bronze ni Silver.
+- Bronze est un journal en **ajout seul** : chaque lot ajoute ses lignes à la fin du fichier
+  de son rejeu. Relancer avec le même `run_id` prolonge la même partition ; un nouveau
+  `run_id` en ouvre une autre.
+- Le rejeu historique remplit sa partition une fois ; le direct allonge la sienne d'une heure
+  (94 lignes) à chaque heure complète, et la partition brute d'environ 400 relevés toutes
+  les 5 minutes.
+- Si Mosquitto s'arrête, le collecteur ne s'arrête pas : il continue de remplir ses tampons,
+  garde les relevés bruts en file et publie les heures closes dès que le broker revient.
+
+## 8. Décision : heures de collecte en direct
+
+En continu pendant le téléchargement de l'archive (au moins la journée complète du
+2026-12-08, à comparer avec l'archive publiée le 2026-12-09), puis par sessions d'au moins
+2 heures pour la démonstration. Pendant la collecte continue, la mise en veille du poste
+est désactivée.
+
 ## Points clés
 
 - **Bronze garde tout**, doublons et messages illisibles compris : on peut toujours rejouer.

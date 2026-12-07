@@ -84,6 +84,8 @@ flowchart LR
 | **Gold** | Parquet + CSV | Scores, seuils et décisions des deux méthodes ; exports en étoile pour Power BI |
 
 Chaque couche est partitionnée par `scenario` (`natif`, `injecte`, `direct`) et par `run_id`.
+Bronze est un journal en ajout seul : relancer avec le même `run_id` le prolonge, il n'est
+jamais reconstruit. Mosquitto ne stocke rien durablement : c'est le subscriber qui écrit le lac.
 
 ---
 

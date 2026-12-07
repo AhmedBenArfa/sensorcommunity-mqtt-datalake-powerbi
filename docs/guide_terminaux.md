@@ -25,6 +25,40 @@ identifiants clients.
 
 **Ordre de lancement : 1 → 2 → (4) → 3. Ordre d'arrêt : 3 → 2 → 4 → 1.**
 
+## Ce que fait Mosquitto, ce que fait le subscriber
+
+**Mosquitto ne stocke rien durablement : il transporte.** Il reçoit un message et le remet
+aux abonnés. C'est le **subscriber** qui écrit Bronze et Silver sur le disque, dans
+`datalake/`. Fermer Mosquitto n'efface donc **rien** de Bronze ni de Silver.
+
+| Si on arrête… | Conséquence | À la relance |
+| --- | --- | --- |
+| Le publisher (rejeu) | Il s'arrête seul à la fin | Republier le même `run_id` : Silver reconnaît les doublons |
+| Le subscriber | Les messages s'accumulent sur le broker (session persistante, 1 000 au plus par défaut) | Il les reçoit et reprend ; les `event_id` déjà en Silver sont reconnus |
+| Mosquitto | Plus aucun transport ; le collecteur continue d'appeler l'API et de remplir ses tampons d'heure ; ses relevés bruts restent en file en mémoire | Relancer le broker : le collecteur et le subscriber se reconnectent seuls ; les heures closes non publiées partent au cycle suivant |
+| Le collecteur | Plus d'appel à l'API : un trou dans le direct, assumé et mesuré | Même commande, même `run_id` : il reprend son état (relevés vus, tampons, heures publiées) |
+
+Deux précautions :
+- **Ne pas redémarrer Mosquitto pendant que le subscriber est arrêté** : lancé sans fichier de
+  configuration, le broker ne garde rien sur disque ; les messages en attente seraient perdus.
+- **Ordre d'arrêt : collecteur ou publisher → subscriber → Mosquitto.**
+
+## Bronze grandit, il n'est jamais reconstruit
+
+Bronze n'est pas un fichier « complet » qu'on refait : c'est un **journal qu'on prolonge**.
+Chaque lot du subscriber **ajoute** des lignes à la fin du fichier de son rejeu, sans jamais
+réécrire les précédentes.
+
+| Partition | Comment elle grandit |
+| --- | --- |
+| `bronze/horaire/scenario=natif/run_id=natif_v1/` | Remplie une fois par le rejeu des 12 mois (en un ou plusieurs lancements du même `run_id`) |
+| `bronze/horaire/scenario=direct/run_id=direct_essai_1/` | Une heure de plus (94 lignes) environ 10 minutes après chaque heure complète |
+| `bronze/brut/run_id=direct_essai_1/` | Environ 400 relevés de plus toutes les 5 minutes |
+
+- Relancer Mosquitto, le subscriber et le collecteur avec le **même `run_id`** : la collecte
+  **continue** dans la même partition.
+- Un **nouveau `run_id`** : une nouvelle partition, l'ancienne reste intacte.
+
 ## Terminal 1 — Le broker
 
 ```powershell
