@@ -64,8 +64,24 @@ ligne et par Silver. De même, le collecteur calcule ses heures avec les fonctio
 | Collecteur sur trois vraies réponses de l'API | 423, 406 puis 404 nouveaux relevés ; une réponse renvoyée donne 0 nouveau |
 | Heure du direct comparée à une heure rejouée | Mêmes champs, acceptée par le subscriber |
 
-Les tests à travers Mosquitto (parcours, doublon, rejet, coupure, direct) se lancent avec les
-commandes de `docs/guide_terminaux.md`.
+## 6. Tests à travers Mosquitto, port 1885 (2026-12-07)
+
+Broker lancé à la main ; le broker d'Olist peut tourner en même temps sur 1884.
+
+| Test | Commande (résumé) | Résultat |
+| --- | --- | --- |
+| Broker | `mosquitto_pub` / `mosquitto_sub` sur `capteurs/test` | `capteurs/test bonjour` reçu |
+| Parcours + doublon + rejet | `09_publisher.py --run-id test_parcours --rate 200 --duplicate-every 100 --send-invalid` sur la journée du 2025-12-01 | 2 281 émis, 2 281 confirmés par le broker ; 2 281 reçus = 2 256 en Silver + 22 doublons + 3 rejets ; Bronze 2 280 lignes + 1 message illisible rangé sous `run_id=inconnu` ; 1 740 heures évaluables, comme hors ligne |
+| Coupure | 300 observations publiées subscriber arrêté, puis subscriber relancé | Session retrouvée sur le broker ; 300 reçus, 300 en Silver |
+| Reprise | Les mêmes 300 republiées | « 300 event_id déjà présents » ; 300 doublons, rien de réécrit |
+| Direct | `10_collector_live.py --run-id direct_essai_1` | 1er cycle : 563 relevés reçus de l'API, 425 du registre publiés sur `capteurs/brut` et écrits en Bronze en quelques secondes |
+
+Suivi d'un emplacement de Bronze à Silver : l'emplacement 65 (SDS011 bloqué à zéro, humidité
+saturée) arrive en Silver avec `quality_status = non_evaluee`, motif `pm10_nul`, drapeau
+`humidite_elevee`.
+
+Bilans : `results/publisher_test_parcours.json`, `results/subscriber_test_parcours.json`,
+`results/publisher_test_coupure.json`, `results/subscriber_test_coupure.json`.
 
 ## Points clés
 

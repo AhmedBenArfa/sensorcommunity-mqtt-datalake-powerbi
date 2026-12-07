@@ -1,0 +1,27 @@
+{
+  "lots": [
+    {
+      "run_id": "test_parcours",
+      "scenario": "natif",
+      "entree": "work\\essai\\observations_prepared.parquet",
+      "filtres": {
+        "from_date": null,
+        "to_date": null,
+        "limit": null
+      },
+      "cadence_demandee": 200.0,
+      "observations_emises": 2256,
+      "doublons_emis": 22,
+      "invalides_emis": 3,
+      "messages_emis": 2281,
+      "messages_confirmes_par_le_broker": 2281,
+      "premiere_heure_historique": "2025-12-01T00:00:00Z",
+      "derniere_heure_historique": "2025-12-01T23:00:00Z",
+      "debut_utc": "2026-12-07T22:15:40.928658+00:00",
+      "fin_utc": "2026-12-07T22:15:52.207439+00:00",
+      "duree_secondes": 11.278,
+      "cadence_observee": 202.2
+    }
+  ],
+  "total_observations_emises": 2256
+}

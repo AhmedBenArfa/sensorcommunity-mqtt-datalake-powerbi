@@ -1,0 +1,30 @@
+{
+  "sessions": [
+    {
+      "scenario": "natif",
+      "debut_utc": "2026-12-07T22:17:07.165536+00:00",
+      "fin_utc": "2026-12-07T22:17:22.169865+00:00",
+      "recus": 300,
+      "rejetes": 0,
+      "doublons": 0,
+      "ecrits_silver": 300,
+      "evaluables": 232,
+      "non_evaluees": 68,
+      "bruts": 0,
+      "event_id_distincts_en_silver": 300
+    },
+    {
+      "scenario": "natif",
+      "debut_utc": "2026-12-07T22:17:22.696485+00:00",
+      "fin_utc": "2026-12-07T22:17:37.709054+00:00",
+      "recus": 300,
+      "rejetes": 0,
+      "doublons": 300,
+      "ecrits_silver": 0,
+      "evaluables": 0,
+      "non_evaluees": 0,
+      "bruts": 0,
+      "event_id_distincts_en_silver": 300
+    }
+  ]
+}

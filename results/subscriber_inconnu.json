@@ -1,0 +1,17 @@
+{
+  "sessions": [
+    {
+      "scenario": "inconnu",
+      "debut_utc": "2026-12-07T22:15:36.879507+00:00",
+      "fin_utc": "2026-12-07T22:16:36.883270+00:00",
+      "recus": 1,
+      "rejetes": 1,
+      "doublons": 0,
+      "ecrits_silver": 0,
+      "evaluables": 0,
+      "non_evaluees": 0,
+      "bruts": 0,
+      "event_id_distincts_en_silver": 0
+    }
+  ]
+}
