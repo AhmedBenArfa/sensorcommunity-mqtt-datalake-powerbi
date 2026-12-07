@@ -1,0 +1,27 @@
+# Environnement Python local
+env/
+__pycache__/
+*.pyc
+
+# Données téléchargées : archive Sensor.Community et réponses Open-Meteo, jamais versionnées
+source/
+
+# Tables intermédiaires, état du collecteur et Data Lake complet (reconstruits par les scripts)
+work/
+datalake/
+
+# Configuration locale : seule config.example.json est versionnée
+config/config.json
+
+# Consignes de travail locales
+CLAUDE.md
+.claude/
+
+# Documents de cadrage reçus (énoncé, présentation, feuille de route) : gardés hors dépôt
+Projet_Master_BA_Logistique_MQTT_DataLake_PowerBI.docx
+Presentation_Projet_Master_BA_Logistique.pptx
+Feuille de route*.pdf
+
+# Fichiers temporaires Office et Power BI
+~$*
+*.tmp

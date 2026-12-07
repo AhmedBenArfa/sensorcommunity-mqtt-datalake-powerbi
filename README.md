@@ -1,0 +1,342 @@
+# Réseau de capteurs de qualité de l'air en direct
+
+**Sensor.Community · MQTT (Mosquitto) · Data Lake Bronze / Silver / Gold · Power BI**
+
+Projet de portfolio d'Ahmed Ben Arfa, deuxième version du pipeline construit sur Olist
+([olist-mqtt-datalake-powerbi](https://github.com/AhmedBenArfa/olist-mqtt-datalake-powerbi)),
+cette fois sur un flux **réellement en direct** : de vrais capteurs citoyens de particules fines.
+
+---
+
+## 1. Le problème métier
+
+Le rôle joué est celui du **gestionnaire d'un réseau de capteurs** de qualité de l'air dans une
+ville. Trois questions :
+
+- **quels capteurs vérifier en priorité ?** (capteurs silencieux, capteurs qui lisent
+  durablement autrement que leurs voisins) ;
+- **quelles zones surveiller ?** (secteurs sans capteur fiable) ;
+- **quels créneaux surveiller ?** (heures et jours où le niveau de la zone est le plus élevé).
+
+La chaîne **reçoit** les relevés des capteurs (historique rejoué puis direct), **conserve** leur
+historique dans un Data Lake local et **signale les heures atypiques** d'un capteur, puis
+restitue le tout dans Power BI.
+
+> **Ce que fait le modèle — et ce qu'il ne fait pas.**
+> Il réalise un **diagnostic d'une heure écoulée** : il repère un capteur qui, pendant une
+> heure, lit autrement que ses voisins et que lui-même d'habitude. Il **ne prévoit pas** la
+> pollution, ne conclut à **aucune panne avérée** et ne constate **aucun dépassement de
+> norme** : ce sont des capteurs à bas coût, non validés. Une alerte signifie « capteur à
+> vérifier », rien de plus.
+
+### Trois règles qui traversent tout le projet
+
+1. **Un emplacement et une heure = une ligne = un événement.** Les relevés de chaque capteur
+   sont agrégés par heure **avant** de joindre particules et climat (voir § 4).
+2. **Disponibilité, épisode de zone et anomalie restent séparés.** Un pic qui touche toute la
+   ville est un épisode de zone, pas une alerte de capteur ; un capteur silencieux est un
+   problème de disponibilité, pas une anomalie.
+3. **Un capteur se juge par rapport à ses voisins.** L'écart à la médiane de la zone
+   neutralise l'heure, la saison et la météo.
+
+---
+
+## 2. Architecture
+
+```mermaid
+flowchart LR
+    subgraph HL["Hors ligne, une seule fois (scripts 01 à 08)"]
+        REG["01 Registre<br/>capteurs figés"] --> ARC["02 Archive<br/>1 CSV / capteur / jour"]
+        MET["03 Météo<br/>Open-Meteo"]
+        ARC --> TAB["04 Table horaire<br/>1 ligne emplacement-heure"]
+        TAB --> SPL["05 Découpage<br/>60 / 20 / 20"]
+        SPL --> MOD[("06-08 Modèles<br/>et seuils figés")]
+    end
+
+    subgraph FLUX["Flux (scripts 09, 10, 11)"]
+        PUB["09 Publisher<br/>rejeu historique"] -- "capteurs/horaire" --> BRK(("Mosquitto<br/>port 1885"))
+        COL["10 Collecteur<br/>API toutes les 5 min"] -- "capteurs/horaire<br/>capteurs/brut" --> BRK
+        BRK --> SUB["11 Subscriber<br/>par lots de 5 s"]
+        SUB --> BR["Bronze<br/>JSONL brut"]
+        SUB --> SI["Silver<br/>Parquet contrôlé"]
+        SUB --> GO["Gold<br/>scores + décisions"]
+    end
+
+    SPL --> PUB
+    MOD --> SUB
+    GO --> EXP["12 Export Gold<br/>CSV en étoile"]
+    MET --> EXP
+    EXP --> PBI["Power BI Desktop"]
+```
+
+- Le **rejeu historique** et le **collecteur en direct** publient la même observation horaire
+  sur le même canal : le subscriber ne fait aucune différence entre les deux.
+- Le collecteur publie en plus chaque **relevé brut** sur `capteurs/brut`, qui s'arrête à Bronze.
+- Le subscriber ne lit **jamais** l'archive, l'API ni les tables intermédiaires : il ne connaît
+  que les messages reçus et les artefacts de `models/`.
+
+### Le Data Lake local
+
+| Couche | Format | Contenu |
+| --- | --- | --- |
+| **Bronze** | JSONL | Messages tels que reçus + métadonnées de réception ; doublons conservés ; rejets motivés à part |
+| **Silver** | Parquet | Une ligne contrôlée et typée par `event_id` ; variables, statut de qualité, motif, drapeaux |
+| **Gold** | Parquet + CSV | Scores, seuils et décisions des deux méthodes ; exports en étoile pour Power BI |
+
+Chaque couche est partitionnée par `scenario` (`natif`, `injecte`, `direct`) et par `run_id`.
+
+---
+
+## 3. Données
+
+| Source | Contenu | Licence |
+| --- | --- | --- |
+| [Archive Sensor.Community](https://archive.sensor.community/) | Un CSV par capteur et par jour | Database Contents License (DbCL) |
+| [API en direct Sensor.Community](https://data.sensor.community/airrohr/v1/filter/) | Relevés des 5 dernières minutes d'une zone | DbCL |
+| [Open-Meteo, archive historique](https://open-meteo.com/en/docs/historical-weather-api) | Météo horaire du centre de la zone (vent, pluie, humidité, température) | CC BY 4.0 |
+
+- **Périmètre** : une zone urbaine dense, 50 à 150 emplacements extérieurs portant à la fois
+  un capteur de particules et un capteur de climat, 6 à 12 mois d'historique (à décider).
+- **Respect du service** : chaque requête porte un en-tête `User-Agent` avec un contact ;
+  au plus un appel à l'API en direct toutes les 5 minutes ; téléchargement de l'archive limité
+  aux capteurs du registre, avec pauses et reprise.
+- Les données téléchargées ne sont **pas versionnées** (`source/`) : les scripts 02 et 03 les
+  retéléchargent.
+- La météo sert de **contexte de lecture**, jamais d'entrée du modèle.
+
+Le détail des champs, fuseaux, cadences et effectifs est consigné dans
+[`docs/dictionnaire_donnees.md`](docs/dictionnaire_donnees.md).
+
+---
+
+## 4. Construire une table horaire juste : les jointures
+
+C'est le point délicat du projet, hérité de la leçon d'Olist : dans Olist, joindre directement
+les articles aux commandes aurait donné 113 425 lignes pour 99 441 commandes ; les articles
+étaient donc agrégés par commande **avant** toute jointure, et chaque jointure était contrôlée.
+
+Ici, particules et climat sont mesurés par **deux capteurs différents**, à des instants qui ne
+coïncident pas. Les joindre relevé par relevé multiplierait ou perdrait des lignes. D'où :
+
+1. **Agréger chaque capteur par heure** (médianes, nombre de relevés, plus long silence), avec
+   la même fonction hors ligne et en direct (`scripts/common/features.py`).
+2. **Contrôler l'unicité** de la clé (capteur, heure) dans chaque table agrégée.
+3. **Joindre** particules et climat sur (emplacement, heure) avec `validate="one_to_one"` :
+   pandas s'arrête si une clé est en double.
+4. **Compléter le calendrier** à partir du registre : chaque emplacement a une ligne pour chaque
+   heure de la période, même sans relevé (`n_readings = 0`). Sans cela, un capteur muet
+   paraîtrait parfaitement disponible.
+5. **Contrôles bloquants** : nombre de lignes = emplacements × heures ; clé unique ; aucun
+   relevé perdu ni ajouté par la jointure. Le bilan est écrit dans
+   `quality/controles_jointures.json`.
+
+Aucune mesure absente n'est inventée ni interpolée ; toute exclusion porte un motif.
+
+---
+
+## 5. Détection
+
+| | Règle statistique | Isolation Forest |
+| --- | --- | --- |
+| Variables | `log_ratio_area` (écart à la médiane de zone), `pm_ratio` (PM2,5 / PM10) | Niveaux en log, `pm_ratio`, `log_ratio_area`, humidité, complétude |
+| Contexte | Référence par capteur, repli global si trop peu d'heures | Profil multivarié des heures éligibles |
+| Ajustement | Apprentissage | Apprentissage, graine fixée |
+| Seuil | Validation, ~2 % d'heures signalées | Validation, ~2 % d'heures signalées |
+
+- Découpage **chronologique** 60 / 20 / 20, un même jour toujours du même côté.
+- Seuils **figés** avant toute lecture du test.
+- Une heure **non éligible** garde un score vide et un motif : non évaluée ne veut pas dire normale.
+- **Aucune étiquette** de panne : évaluation par altérations injectées, charge d'examen, accord
+  des méthodes et examen de cas. Pas de F1-score.
+
+---
+
+## 6. Outils
+
+| Besoin | Outil |
+| --- | --- |
+| Développement, communication | Python 3, Paho MQTT, requests |
+| Broker de messages | Eclipse Mosquitto, port **1885** |
+| Préparation et stockage | pandas, NumPy, PyArrow ; JSONL et Parquet |
+| Détection | scikit-learn, joblib |
+| Business Intelligence | Power BI Desktop (Windows) |
+
+Aucun service cloud, aucune base de données. Versions figées dans
+[`requirements.txt`](requirements.txt).
+
+### Ports et canaux : cohabitation avec le projet Olist
+
+Les deux projets peuvent tourner **en même temps** sur le même poste sans interférence :
+
+| | Service Windows Mosquitto | Projet Olist | **Ce projet** |
+| --- | --- | --- | --- |
+| Port | 1883 | 1884 | **1885** |
+| Topics | — | `business/livraisons` | `capteurs/horaire`, `capteurs/brut` |
+| Topic de test | — | `business/test` | `capteurs/test` |
+| Client subscriber | — | `subscriber_livraisons` | `subscriber_capteurs` |
+
+Port, topics et identifiants sont lus dans `config/config.json` ; aucun n'est écrit dans le code.
+
+---
+
+## 7. Installation
+
+Prérequis : Windows (pour Power BI Desktop), Python 3, [Mosquitto](https://mosquitto.org/download/)
+avec `mosquitto_pub` et `mosquitto_sub`, Power BI Desktop.
+
+```powershell
+# 1. Environnement Python isolé (pas besoin de l'activer)
+python -m venv env
+.\env\Scripts\python.exe -m pip install -r requirements.txt
+
+# 2. Configuration locale : copier l'exemple puis renseigner les points ouverts
+Copy-Item config\config.example.json config\config.json
+```
+
+> Sous Linux ou macOS : `python3 -m venv env` puis remplacer `.\env\Scripts\python.exe`
+> par `env/bin/python`.
+
+### Premier essai MQTT
+
+Trois terminaux PowerShell, placés dans le dossier d'installation de Mosquitto :
+
+```powershell
+cd "C:\Program Files\mosquitto"
+.\mosquitto.exe -p 1885 -v                                               # terminal 1 : broker
+.\mosquitto_sub.exe -h 127.0.0.1 -p 1885 -t capteurs/test -v             # terminal 2 : réception
+.\mosquitto_pub.exe -h 127.0.0.1 -p 1885 -t capteurs/test -m "bonjour"   # terminal 3 : publication
+```
+
+Le terminal 2 doit afficher `capteurs/test bonjour`. Le broker d'Olist (port 1884) peut rester
+ouvert pendant ce temps.
+
+---
+
+## 8. Ordre de lancement
+
+Tous les scripts lisent `config/config.json`.
+
+```powershell
+# Hors ligne, une seule fois
+.\env\Scripts\python.exe scripts\01_select_sensors.py --config config\config.json
+.\env\Scripts\python.exe scripts\02_download_archive.py --config config\config.json
+.\env\Scripts\python.exe scripts\03_fetch_weather.py --config config\config.json
+.\env\Scripts\python.exe scripts\04_prepare_observations.py --config config\config.json
+.\env\Scripts\python.exe scripts\05_split_periods.py --config config\config.json
+.\env\Scripts\python.exe scripts\06_fit_stat_rule.py --config config\config.json
+.\env\Scripts\python.exe scripts\07_fit_iforest.py --config config\config.json
+.\env\Scripts\python.exe scripts\08_calibrate_thresholds.py --config config\config.json
+
+# Flux : terminal 1 = broker (port 1885), terminal 2 = subscriber, terminal 3 = publisher ou collecteur
+.\env\Scripts\python.exe scripts\11_subscriber.py --config config\config.json
+.\env\Scripts\python.exe scripts\09_publisher.py --config config\config.json --scenario natif --run-id <run_id>
+.\env\Scripts\python.exe scripts\10_collector_live.py --config config\config.json --run-id <run_id_direct>
+
+# Exports Power BI et contrôles
+.\env\Scripts\python.exe scripts\12_export_gold.py --config config\config.json --run-id <run_id>
+.\env\Scripts\python.exe scripts\run_checks.py --config config\config.json
+```
+
+> Cette section est tenue à jour au fil de l'écriture des scripts (voir l'état d'avancement).
+
+Documentation PDF (une fiche par étape + dossier complet dans `docs/pdf/`) :
+
+```powershell
+.\env\Scripts\python.exe scripts\outils\docs_vers_pdf.py
+```
+
+---
+
+## 9. Organisation du dépôt
+
+```
+.
+├── README.md
+├── requirements.txt               versions figées
+├── config/config.example.json     paramètres (copier en config.json, non versionné)
+├── registry/sensors_registry.csv  emplacements suivis, figés
+├── source/                        archive et météo téléchargées (non versionné)
+├── work/                          tables intermédiaires, état du collecteur (non versionné)
+├── scripts/
+│   ├── 01 à 08                    préparation hors ligne et modèles
+│   ├── 09_publisher.py            rejeu MQTT des heures closes
+│   ├── 10_collector_live.py       collecte en direct, toutes les 5 minutes
+│   ├── 11_subscriber.py           Bronze → Silver → détection → Gold
+│   ├── 12 à 15                    export, injections, évaluation, mesures du pipeline
+│   ├── run_checks.py              contrôles transverses
+│   ├── common/                    config, api_client, features, quality, detectors, lake_io
+│   └── outils/                    docs_vers_pdf.py
+├── datalake/                      bronze/ silver/ gold/ (non versionné)
+├── models/                        références, modèle, seuils, manifeste des périodes
+├── quality/                       emplacements écartés, contrôles de jointure, jours manquants
+├── reference/                     référence séparée des injections
+├── samples/                       petit échantillon de chaque couche
+├── results/                       évaluation, cas examinés, mesures du pipeline
+├── docs/                          dictionnaire, conventions de calcul, journal, mesures DAX
+│   ├── etapes/                    une fiche par étape réalisée
+│   └── pdf/                       les mêmes documents en PDF
+└── powerbi/                       projet du rapport
+```
+
+---
+
+## 10. État d'avancement
+
+| Phase | Tâche | État |
+| --- | --- | --- |
+| 1 | Mise en place du dépôt, arborescence, configuration, README | ✅ |
+| 1 | Test Mosquitto `capteurs/test` sur le port 1885 | ⬜ |
+| 1 | `common/api_client.py`, exploration de l'archive et de l'API, dictionnaire des données | ⬜ |
+| 1 | `01_select_sensors.py`, choix de la zone, registre figé | ⬜ |
+| 1 | `02_download_archive.py`, `03_fetch_weather.py` | ⬜ |
+| 1 | `common/features.py`, `04_prepare_observations.py`, conventions de calcul | ⬜ |
+| 1 | `05_split_periods.py` | ⬜ |
+| 2 | `common/quality.py`, publisher, subscriber jusqu'à Silver | ⬜ |
+| 2 | Tests doublon et message invalide | ⬜ |
+| 2 | `06_fit_stat_rule.py` | ⬜ |
+| 3 | Isolation Forest, seuils, Gold, export, collecteur en direct, évaluation | ⬜ |
+| 4 | Power BI, échantillons, README final | ⬜ |
+
+### Décisions en attente
+
+| Point ouvert | Clé de configuration |
+| --- | --- |
+| Zone (ville dense en capteurs) | `zone.box`, `zone.center` |
+| Période : 6 ou 12 mois | `period.start`, `period.end` |
+| Modèles de capteurs retenus | `sensors.pm_types`, `sensors.climate_types` |
+| Cadence attendue, relevés minimaux, voisins minimaux | `aggregation.*` |
+| Seuil de disponibilité | `indicators.availability_threshold` |
+| Repère des épisodes de zone | `indicators.episode_reference` |
+| Seuil d'humidité ; humidité absente dans Isolation Forest | `quality.humidity_flag` |
+| Dispersion et combinaison des écarts de la règle statistique | `detection.min_sensor_hours` |
+| Modèle retenu pour l'export principal | `detection.retained_model` |
+
+Chaque décision est consignée dans [`docs/journal.md`](docs/journal.md).
+
+---
+
+## 11. Limites connues
+
+- Capteurs à bas coût non validés : les mesures servent à **comparer et prioriser**, pas à
+  certifier un niveau de pollution.
+- Un capteur signalé peut refléter une vraie source locale (cheminée, chantier) et non un défaut.
+- Une heure non signalée n'est pas une mesure certifiée correcte.
+- Aucune étiquette de panne : la cible de 2 % est une **charge d'examen**.
+- La météo vient d'un modèle à maille large, identique pour toute la zone.
+- Le direct dépend du poste allumé : ses trous sont assumés et mesurés ; le rejeu historique
+  reste la base.
+
+---
+
+## 12. Sources et citations
+
+- Données : **Sensor.Community**, données ouvertes sous *Database Contents License (DbCL)* —
+  <https://sensor.community/> ; documentation des API : wiki « EN-APIs » du dépôt
+  `opendata-stuttgart/meta`.
+- Météo : Zippenfenig, P. (2023). *Open-Meteo.com Weather API*. Zenodo,
+  doi:10.5281/ZENODO.7970649 — licence CC BY 4.0, avec la mention Copernicus indiquée sur la
+  page de l'API.
+- Mosquitto : <https://mosquitto.org/download/>
+- Paho MQTT pour Python : <https://eclipse.dev/paho/clients/python/docs/>
+- Isolation Forest : <https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.IsolationForest.html>
+- Power BI Desktop : <https://learn.microsoft.com/fr-fr/power-bi/fundamentals/desktop-get-the-desktop>
