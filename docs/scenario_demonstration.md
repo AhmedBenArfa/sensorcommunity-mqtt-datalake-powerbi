@@ -223,6 +223,9 @@ BME280, horodatage UTC, `sensordatavalues` (température, humidité, pression).
 
 Résultat attendu : **94 lignes par heure complète** collectée (une par emplacement du registre,
 y compris ceux qui n'ont rien envoyé), mêmes colonnes et même calcul qu'une heure rejouée.
+Vérifié la première nuit : 3 heures de 94 lignes, 92 emplacements avec relevés, 87 à 88
+évalués, médiane de zone entre 14,3 et 15,2 µg/m³ ; chaque heure arrive en Silver environ
+12 minutes après sa fin (10 minutes de délai de grâce + attente du cycle suivant).
 
 À dire : le direct et le rejeu suivent exactement le même chemin ; le collecteur n'écrit jamais
 dans le Data Lake, seul le subscriber le fait.
