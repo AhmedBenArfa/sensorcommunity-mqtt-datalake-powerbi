@@ -320,14 +320,14 @@ Documentation PDF (une fiche par étape + dossier complet dans `docs/pdf/`) :
 
 | Point ouvert | Clé de configuration |
 | --- | --- |
-| Zone (ville dense en capteurs) | `zone.box`, `zone.center` |
-| Période : 6 ou 12 mois | `period.start`, `period.end` |
-| Modèles de capteurs retenus | `sensors.pm_types`, `sensors.climate_types` |
-| Seuil de disponibilité | `indicators.availability_threshold` |
+| Seuil de disponibilité (0,8 par défaut) | `indicators.availability_threshold` |
 | Repère des épisodes de zone | `indicators.episode_reference` |
 | Humidité absente dans Isolation Forest | — |
-| Dispersion et combinaison des écarts de la règle statistique | `detection.min_sensor_hours` |
 | Modèle retenu pour l'export principal | `detection.retained_model` |
+| Emplacements du registre sans historique en début de période | — (après le téléchargement complet) |
+
+Déjà tranchés : zone (Stuttgart), période (12 mois), capteurs (SDS011 + BME280/DHT22),
+paramètres d'agrégation, seuil d'humidité, règle statistique, heures de collecte en direct.
 
 Chaque décision est consignée dans [`docs/journal.md`](docs/journal.md).
 
