@@ -88,3 +88,23 @@ Tests dans cet ordre ; le premier qui s'applique donne le motif :
 | `releves_incomplets` | Au moins un relevé, mais `completeness` < seuil de disponibilité |
 
 Plusieurs drapeaux sont séparés par `|`.
+
+## Découpage des périodes
+
+Chronologique, par jours UTC entiers ; deux dates de coupure approchant 60 / 20 / 20 % des
+lignes de la table (`split.*`). Apprentissage : références et modèle ; validation : seuils ;
+test : bilan final uniquement.
+
+## Règle statistique (`common/detectors.py`)
+
+Pour chaque emplacement et chaque variable (`log_ratio_area`, `pm_ratio`), sur ses heures
+évaluables d'apprentissage : médiane et MAD.
+
+```
+écart = |valeur - médiane| / (1,4826 × MAD)
+score_stat = max(écart log_ratio_area, écart pm_ratio)
+```
+
+Référence globale si moins de `detection.min_sensor_hours` (720) heures, dispersion nulle ou
+aucune heure d'apprentissage. Score vide pour une heure non évaluable.
+

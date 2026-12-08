@@ -122,7 +122,7 @@
   },
   "detection": {
     "alert_budget": 0.02,
-    "min_sensor_hours": null,
+    "min_sensor_hours": 720,
     "retained_model": null
   },
   "seed": 42,
