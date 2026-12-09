@@ -94,6 +94,10 @@ cd "D:\Projet\SensorCommunity datalake"
 On doit voir l'abonnement à `capteurs/horaire, capteurs/brut en QoS 1`. Dans le terminal 1 :
 `New client connected ... as subscriber_capteurs`.
 
+Au démarrage, le subscriber annonce `Gold activé : modèles v1-…` si les modèles et les seuils
+figés sont dans `models/`, sinon `Gold désactivé` : Bronze et Silver continuent. Après avoir
+figé les modèles, il faut relancer le subscriber pour activer Gold.
+
 ## Terminal 3 — Rejeu de l'historique
 
 ```powershell

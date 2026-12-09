@@ -3,7 +3,8 @@
 Abonné à deux canaux :
   - `capteurs/horaire` : Bronze (tel que reçu, doublons compris) -> validation (rejets
     motivés) -> Silver (typage, variables, statut, motif, drapeaux ; une seule
-    réception par event_id) ;
+    réception par event_id) -> Gold (scores et décisions des deux méthodes, seuils
+    figés, `decided_at`) ;
   - `capteurs/brut` : relevés bruts du direct, Bronze uniquement.
 
 Fonctionne sans intervention après lancement :
@@ -13,7 +14,9 @@ Fonctionne sans intervention après lancement :
     ajouté à results/subscriber_<run_id>.json.
 
 Le subscriber ne lit jamais source/, work/ ni l'API (invariant 10) : il ne connaît que les
-messages reçus, le registre (pour reconnaître un emplacement) et la configuration.
+messages reçus, le registre (pour reconnaître un emplacement), la configuration et les
+modèles figés de `models/`. Sans modèles (pas encore entraînés), Gold est désactivé et
+Bronze / Silver continuent normalement.
 Session MQTT persistante (identifiant fixe, clean_session=False) : pendant une coupure,
 le broker garde les messages QoS 1 qui lui sont destinés.
 
@@ -34,7 +37,7 @@ import paho.mqtt.client as mqtt
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import lake_io  # noqa: E402
+from common import detectors, lake_io  # noqa: E402
 from common.config import load_config  # noqa: E402
 from common.quality import (  # noqa: E402
     MESSAGE_FIELDS,
@@ -53,7 +56,8 @@ SILVER_COLUMNS = MESSAGE_FIELDS + [
     "received_at", "completeness", "pm_ratio", "log_ratio_area", "is_available",
     "flags", "quality_status", "quality_reason",
 ]
-COUNTER_NAMES = ["recus", "rejetes", "doublons", "ecrits_silver", "evaluables", "non_evaluees", "bruts"]
+COUNTER_NAMES = ["recus", "rejetes", "doublons", "ecrits_silver", "evaluables", "non_evaluees",
+                 "ecrits_gold", "signalees_stat", "signalees_iforest", "bruts"]
 
 
 def make_client(config, inbox):
@@ -100,6 +104,7 @@ class RunState:
         self.scenario = scenario
         self.run_id = run_id
         self.silver_dir = lake_io.partition_dir(lake_root, "silver", scenario, run_id)
+        self.gold_dir = lake_io.partition_dir(lake_root, "gold", scenario, run_id)
         self.seen = lake_io.read_event_ids(self.silver_dir)
         self.counters = dict.fromkeys(COUNTER_NAMES, 0)
         if self.seen:
@@ -145,7 +150,7 @@ def raw_run_id(raw, unknown):
 
 
 def process_batch(messages, states, context, batch_number):
-    """Traite un lot : Bronze, rejets, Silver.
+    """Traite un lot : Bronze, rejets, Silver, Gold.
 
     Entrée : messages reçus depuis le dernier lot, mémoire des rejeux, contexte
     (racine du lac, canaux, emplacements connus, configuration), numéro du lot.
@@ -198,8 +203,13 @@ def process_batch(messages, states, context, batch_number):
         state = states[(scenario, run_id)]
         lake_io.write_part(state.silver_dir, silver, batch_number)
         evaluable = int((silver["quality_status"] == STATUS_OK).sum())
-        for name, value in [("ecrits_silver", len(silver)), ("evaluables", evaluable),
-                            ("non_evaluees", len(silver) - evaluable)]:
+        counts = [("ecrits_silver", len(silver)), ("evaluables", evaluable), ("non_evaluees", len(silver) - evaluable)]
+        if context["models"]:
+            gold = detectors.judge(silver, context["models"], datetime.now(timezone.utc))
+            lake_io.write_part(state.gold_dir, gold, batch_number)
+            counts += [("ecrits_gold", len(gold)), ("signalees_stat", int(gold["flag_stat"].sum())),
+                       ("signalees_iforest", int(gold["flag_iforest"].sum()))]
+        for name, value in counts:
             state.counters[name] += value
             batch[name] += value
     return batch
@@ -242,12 +252,24 @@ def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     config = load_config(args.config)
 
-    registry = pd.read_csv(config["resolved_paths"]["registry"] / REGISTRY_FILE, dtype={"location_id": "int64"})
+    registry_path = config["resolved_paths"]["registry"] / REGISTRY_FILE
+    registry = pd.read_csv(registry_path, dtype={"location_id": "int64"})
+    try:
+        models = detectors.load_models(config["resolved_paths"]["models"], registry_path)
+        LOGGER.info("Gold activé : modèles %s, seuils figés le %s", models["model_version"],
+                    models["thresholds"]["cree_le"])
+    except FileNotFoundError as error:
+        models = None
+        LOGGER.warning("Gold désactivé (%s) : Bronze et Silver seulement", error)
+    except ValueError as error:
+        LOGGER.error("%s", error)
+        return 1
     context = {
         "lake_root": config["resolved_paths"]["datalake"],
         "topic_raw": config["mqtt"]["topic_raw"],
         "locations": set(registry["location_id"]),
         "config": config,
+        "models": models,
     }
     batch_seconds = config["lake"]["batch_seconds"]
     inbox, states = queue.Queue(), {}

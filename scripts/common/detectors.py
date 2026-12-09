@@ -26,6 +26,10 @@ Une heure non évaluable garde un score vide (invariant 11) ; la météo et les 
 touchent jamais le score (invariant 6).
 """
 
+import hashlib
+import json
+
+import joblib
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import IsolationForest
@@ -37,6 +41,13 @@ MAD_TO_STD = 1.4826  # MAD x 1,4826 = écart-type, pour une distribution normale
 GLOBAL_KEY = "global"
 SOURCE_SENSOR = "capteur"
 SOURCE_GLOBAL = "global"
+
+# Fichiers des modèles figés (dossier `paths.models`)
+RULE_FILE = "stat_rule.json"
+IFOREST_FILE = "iforest.joblib"
+THRESHOLDS_FILE = "thresholds.json"
+GOLD_EXTRA_COLUMNS = ["score_stat", "flag_stat", "threshold_stat", "score_iforest", "flag_iforest",
+                      "threshold_iforest", "model_version", "evaluated", "decided_at"]
 
 # Variables d'Isolation Forest : nom -> définition (écrite dans models/features.json)
 IFOREST_FEATURES = {
@@ -176,6 +187,55 @@ def decide(scores, threshold):
     decision = (scores > threshold).astype("boolean")
     decision[scores.isna()] = pd.NA
     return decision
+
+
+def load_models(model_dir, registry_path):
+    """Charge la règle, le modèle et les seuils figés, pour juger des heures (Gold).
+
+    Entrée : dossier des modèles, chemin du registre en service.
+    Sortie : dictionnaire (rule, iforest, thresholds, model_version).
+    Règle : refus si un fichier manque (FileNotFoundError), si le registre n'est pas
+    celui des modèles, ou si la règle ou le modèle ont changé depuis la fixation des seuils
+    (ValueError) : juger avec des pièces qui ne vont pas ensemble serait faux.
+    """
+    paths = [model_dir / name for name in (RULE_FILE, IFOREST_FILE, THRESHOLDS_FILE)]
+    missing = [str(path) for path in paths if not path.is_file()]
+    if missing:
+        raise FileNotFoundError(f"Modèles absents : {', '.join(missing)}")
+    thresholds = json.loads(paths[2].read_text(encoding="utf-8"))
+    registry_hash = hashlib.sha256(registry_path.read_bytes()).hexdigest()
+    if thresholds["empreinte_registre_sha256"] != registry_hash:
+        raise ValueError("Le registre en service n'est pas celui des modèles : nouvelle version complète requise")
+    # Les seuils ne valent que pour la règle et le modèle exacts sur lesquels ils ont été fixés
+    for path, key in ((paths[0], "empreinte_regle_sha256"), (paths[1], "empreinte_iforest_sha256")):
+        if hashlib.sha256(path.read_bytes()).hexdigest() != thresholds[key]:
+            raise ValueError(f"{path.name} a changé depuis la fixation des seuils : nouvelle version complète requise")
+    return {"rule": json.loads(paths[0].read_text(encoding="utf-8")), "iforest": joblib.load(paths[1]),
+            "thresholds": thresholds, "model_version": thresholds["model_version"]}
+
+
+def judge(silver, models, decided_at):
+    """Ajoute à des lignes Silver les scores et décisions des deux méthodes (Gold).
+
+    Entrée : lignes Silver, modèles chargés par `load_models`, instant de la décision (UTC).
+    Sortie : DataFrame = Silver + `GOLD_EXTRA_COLUMNS`.
+    Règle : seuils figés lus dans `thresholds.json` ; heure non évaluée -> scores et
+    décisions vides, `evaluated` = False (invariant 11).
+    """
+    gold = silver.copy()
+    methods = models["thresholds"]["methodes"]
+    stat_threshold = float(methods["regle_statistique"]["seuil"])
+    iforest_threshold = float(methods["isolation_forest"]["seuil"])
+    gold["score_stat"] = score_stat_rule(silver, models["rule"])["score_stat"]
+    gold["threshold_stat"] = stat_threshold
+    gold["flag_stat"] = decide(gold["score_stat"], stat_threshold)
+    gold["score_iforest"] = score_iforest(silver, models["iforest"])
+    gold["threshold_iforest"] = iforest_threshold
+    gold["flag_iforest"] = decide(gold["score_iforest"], iforest_threshold)
+    gold["model_version"] = models["model_version"]
+    gold["evaluated"] = silver["quality_status"] == quality.STATUS_OK
+    gold["decided_at"] = decided_at
+    return gold[list(silver.columns) + GOLD_EXTRA_COLUMNS]
 
 
 def formula_text():

@@ -133,3 +133,10 @@ vide si l'heure n'est pas évaluée. `models/thresholds.json` n'est jamais rempl
 écrit. `model_version` = `v1-` + 12 premiers caractères de l'empreinte SHA-256 de la règle et
 du modèle.
 
+## Gold (`11_subscriber.py`, `common/detectors.py`)
+
+Gold = Silver + `score_stat`, `flag_stat`, `threshold_stat`, `score_iforest`, `flag_iforest`,
+`threshold_iforest`, `model_version`, `evaluated`, `decided_at`. `flag_*` : vrai = signalée,
+faux = non signalée, vide = non évaluée. Les modèles ne sont chargés que si le registre et les
+fichiers de la règle et du modèle sont exactement ceux enregistrés dans `thresholds.json`.
+
