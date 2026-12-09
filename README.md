@@ -322,7 +322,8 @@ Documentation PDF (une fiche par étape + dossier complet dans `docs/pdf/`) :
 | 3 | `08_calibrate_thresholds.py` : seuils sur la validation, gel vérifié (essai validé sur décembre 2025) | 🔶 |
 | 3 | Gold dans le subscriber : scores et décisions au fil de l'eau, garde-fous sur les modèles (essai validé : décembre rejoué à travers Mosquitto, scores identiques au calcul hors ligne) | ✅ |
 | 3 | `12_export_gold.py` : exports en étoile pour Power BI, 9 contrôles, idempotent (essai validé sur décembre 2025) | 🔶 |
-| 3 | Injections, évaluation | ⬜ |
+| 3 | `13_inject_alterations.py`, rejeu injecté, `14_evaluate.py` : altérations retrouvées, charge, accord, concentration, cas à examiner (essai validé sur décembre 2025) | 🔶 |
+| 3 | `run_checks.py` complet | ⬜ |
 | 4 | Power BI, échantillons, README final | ⬜ |
 
 ### Décisions en attente
