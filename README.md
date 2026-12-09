@@ -321,7 +321,8 @@ Documentation PDF (une fiche par étape + dossier complet dans `docs/pdf/`) :
 | 3 | `07_fit_iforest.py` (essai validé sur décembre 2025, entraînement définitif après l'archive) | 🔶 |
 | 3 | `08_calibrate_thresholds.py` : seuils sur la validation, gel vérifié (essai validé sur décembre 2025) | 🔶 |
 | 3 | Gold dans le subscriber : scores et décisions au fil de l'eau, garde-fous sur les modèles (essai validé : décembre rejoué à travers Mosquitto, scores identiques au calcul hors ligne) | ✅ |
-| 3 | Export Power BI, injections, évaluation | ⬜ |
+| 3 | `12_export_gold.py` : exports en étoile pour Power BI, 9 contrôles, idempotent (essai validé sur décembre 2025) | 🔶 |
+| 3 | Injections, évaluation | ⬜ |
 | 4 | Power BI, échantillons, README final | ⬜ |
 
 ### Décisions en attente
