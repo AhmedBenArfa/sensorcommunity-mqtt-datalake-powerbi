@@ -108,3 +108,20 @@ score_stat = max(écart log_ratio_area, écart pm_ratio)
 Référence globale si moins de `detection.min_sensor_hours` (720) heures, dispersion nulle ou
 aucune heure d'apprentissage. Score vide pour une heure non évaluable.
 
+## Isolation Forest (`common/detectors.py`)
+
+Variables, aucun identifiant :
+
+| Variable | Définition |
+| --- | --- |
+| `log_pm25` | ln(1 + `pm25_median`) |
+| `log_pm10` | ln(1 + `pm10_median`) |
+| `pm_ratio` | `pm25_median / pm10_median` |
+| `log_ratio_area` | ln((`pm25_median` + 1) / (`area_pm25_median` + 1)) |
+| `completeness` | `n_readings` / relevés attendus, plafonné à 1 |
+
+Humidité non utilisée (point ouvert 7b) : elle reste le drapeau `humidite_elevee`.
+500 arbres, 256 heures par arbre, `random_state` = `seed`. Entraînement sur les heures
+évaluables d'apprentissage. `score_iforest` = opposé de `score_samples` de scikit-learn,
+entre 0 et 1, plus haut = plus inhabituel. Score vide pour une heure non évaluable.
+

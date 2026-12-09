@@ -140,9 +140,9 @@ Aucune mesure absente n'est inventée ni interpolée ; toute exclusion porte un 
 
 | | Règle statistique | Isolation Forest |
 | --- | --- | --- |
-| Variables | `log_ratio_area` (écart à la médiane de zone), `pm_ratio` (PM2,5 / PM10) | Niveaux en log, `pm_ratio`, `log_ratio_area`, humidité, complétude |
+| Variables | `log_ratio_area` (écart à la médiane de zone), `pm_ratio` (PM2,5 / PM10) | Niveaux PM2,5 et PM10 en log, `pm_ratio`, `log_ratio_area`, complétude (sans humidité : capteurs saturés en hiver, drapeau explicatif à la place) |
 | Contexte | Référence par capteur, repli global si trop peu d'heures | Profil multivarié des heures éligibles |
-| Ajustement | Apprentissage | Apprentissage, graine fixée |
+| Ajustement | Apprentissage | Apprentissage, 500 arbres, graine fixée |
 | Seuil | Validation, ~2 % d'heures signalées | Validation, ~2 % d'heures signalées |
 
 - Découpage **chronologique** 60 / 20 / 20, un même jour toujours du même côté.
@@ -318,7 +318,8 @@ Documentation PDF (une fiche par étape + dossier complet dans `docs/pdf/`) :
 | 2 | `10_collector_live.py` : direct jusqu'à Bronze et Silver (94 lignes par heure, environ 12 min après la fin de l'heure) | ✅ |
 | 2 | `common/detectors.py`, `06_fit_stat_rule.py` (essai validé sur décembre 2025, apprentissage définitif après l'archive) | 🔶 |
 | 2 | Journée complète du direct (2026-12-08 UTC, 24 heures en Silver) ; `15_measure_pipeline.py` : réconciliation direct / archive écrite et autotestée, exécution réelle dès la publication de l'archive du jour | 🔶 |
-| 3 | Isolation Forest, seuils, Gold, export, évaluation | ⬜ |
+| 3 | `07_fit_iforest.py` (essai validé sur décembre 2025, entraînement définitif après l'archive) | 🔶 |
+| 3 | Seuils, Gold, export, évaluation | ⬜ |
 | 4 | Power BI, échantillons, README final | ⬜ |
 
 ### Décisions en attente
@@ -327,12 +328,12 @@ Documentation PDF (une fiche par étape + dossier complet dans `docs/pdf/`) :
 | --- | --- |
 | Seuil de disponibilité (0,8 par défaut) | `indicators.availability_threshold` |
 | Repère des épisodes de zone | `indicators.episode_reference` |
-| Humidité absente dans Isolation Forest | — |
 | Modèle retenu pour l'export principal | `detection.retained_model` |
 | Emplacements du registre sans historique en début de période | — (après le téléchargement complet) |
 
 Déjà tranchés : zone (Stuttgart), période (12 mois), capteurs (SDS011 + BME280/DHT22),
-paramètres d'agrégation, seuil d'humidité, règle statistique, heures de collecte en direct.
+paramètres d'agrégation, seuil d'humidité, règle statistique, variables d'Isolation Forest
+(sans humidité), heures de collecte en direct.
 
 Chaque décision est consignée dans [`docs/journal.md`](docs/journal.md).
 

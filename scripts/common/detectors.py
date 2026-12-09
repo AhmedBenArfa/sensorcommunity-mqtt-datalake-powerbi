@@ -15,12 +15,20 @@ Le facteur 1,4826 rend la MAD comparable à un écart-type : un écart de 3 se l
 « environ trois écarts-types habituels de ce capteur ». Il ne change pas le classement des
 heures, seulement l'échelle du score.
 
+Isolation Forest (point ouvert n° 7b, décidé le 2026-12-09) :
+  - cinq variables, aucun identifiant : PM2,5 et PM10 en échelle logarithmique,
+    rapport PM2,5 / PM10, écart à la zone, complétude ; l'humidité n'y entre pas (elle
+    reste un drapeau explicatif), si bien que les deux méthodes jugent les mêmes heures ;
+  - score = l'anomalie de l'article d'origine (Liu, Ting et Zhou, 2008), entre 0 et 1,
+    qui AUGMENTE avec le caractère inhabituel de l'heure.
+
 Une heure non évaluable garde un score vide (invariant 11) ; la météo et les drapeaux ne
 touchent jamais le score (invariant 6).
 """
 
 import numpy as np
 import pandas as pd
+from sklearn.ensemble import IsolationForest
 
 from common import quality
 
@@ -29,6 +37,15 @@ MAD_TO_STD = 1.4826  # MAD x 1,4826 = écart-type, pour une distribution normale
 GLOBAL_KEY = "global"
 SOURCE_SENSOR = "capteur"
 SOURCE_GLOBAL = "global"
+
+# Variables d'Isolation Forest : nom -> définition (écrite dans models/features.json)
+IFOREST_FEATURES = {
+    "log_pm25": "ln(1 + pm25_median)",
+    "log_pm10": "ln(1 + pm10_median)",
+    "pm_ratio": "pm25_median / pm10_median",
+    "log_ratio_area": "ln((pm25_median + 1) / (area_pm25_median + 1))",
+    "completeness": "n_readings / releves attendus, plafonne a 1",
+}
 
 
 def median_and_mad(values):
@@ -99,6 +116,53 @@ def score_stat_rule(hours, rule):
         result[f"ecart_{variable}"] = deviation.where(evaluable).astype("float64")
     result["score_stat"] = result[[f"ecart_{v}" for v in STAT_VARIABLES]].max(axis=1, skipna=False)
     result["score_stat"] = result["score_stat"].where(evaluable).astype("float64")
+    return result
+
+
+def iforest_features(hours):
+    """Variables d'Isolation Forest, dans l'ordre de `IFOREST_FEATURES`.
+
+    Entrée : table emplacement-heure (mesures et variables dérivées de Silver).
+    Sortie : DataFrame aligné sur `hours`, une colonne par variable.
+    Règle : le logarithme ramène les niveaux de particules, très étalés (de 1 à plusieurs
+    centaines de µg/m³), à une échelle où un épisode n'écrase pas tout le reste ;
+    `ln(1 + x)` garde un PM2,5 nul lisible.
+    """
+    return pd.DataFrame({
+        "log_pm25": np.log1p(hours["pm25_median"].astype("float64")),
+        "log_pm10": np.log1p(hours["pm10_median"].astype("float64")),
+        "pm_ratio": hours["pm_ratio"].astype("float64"),
+        "log_ratio_area": hours["log_ratio_area"].astype("float64"),
+        "completeness": hours["completeness"].astype("float64"),
+    }, index=hours.index)[list(IFOREST_FEATURES)]
+
+
+def fit_iforest(training, n_estimators, max_samples, seed):
+    """Entraîne Isolation Forest sur les heures évaluables d'apprentissage.
+
+    Entrée : heures d'apprentissage évaluables, nombre d'arbres, taille de l'échantillon
+    de chaque arbre, graine.
+    Sortie : modèle entraîné.
+    Règle : graine fixée (deux entraînements donnent le même modèle) ; aucune heure
+    de validation ni de test.
+    """
+    model = IsolationForest(n_estimators=n_estimators, max_samples=min(max_samples, len(training)),
+                            random_state=seed)
+    return model.fit(iforest_features(training).to_numpy())
+
+
+def score_iforest(hours, model):
+    """Score d'Isolation Forest pour chaque heure.
+
+    Entrée : table emplacement-heure (variables, `quality_status`), modèle entraîné.
+    Sortie : Series `score_iforest` alignée sur `hours`, entre 0 et 1, plus haut = plus
+    inhabituel ; vide pour une heure non évaluable (invariant 11).
+    """
+    result = pd.Series(np.nan, index=hours.index, name="score_iforest", dtype="float64")
+    evaluable = hours["quality_status"] == quality.STATUS_OK
+    if evaluable.any():
+        # score_samples renvoie l'opposé du score d'anomalie de l'article : on le retourne
+        result[evaluable] = -model.score_samples(iforest_features(hours[evaluable]).to_numpy())
     return result
 
 

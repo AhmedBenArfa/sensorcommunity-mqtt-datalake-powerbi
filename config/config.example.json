@@ -123,7 +123,9 @@
   "detection": {
     "alert_budget": 0.02,
     "min_sensor_hours": 720,
-    "retained_model": null
+    "retained_model": null,
+    "iforest_n_estimators": 500,
+    "iforest_max_samples": 256
   },
   "seed": 42,
   "export": {
