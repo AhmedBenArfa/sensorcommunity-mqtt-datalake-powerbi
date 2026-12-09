@@ -166,6 +166,18 @@ def score_iforest(hours, model):
     return result
 
 
+def decide(scores, threshold):
+    """Décision d'une méthode pour chaque heure : signalée si le score dépasse le seuil.
+
+    Entrée : scores (vides pour les heures non évaluables), seuil figé sur la validation.
+    Sortie : Series booléenne nullable : True = signalée, False = non signalée, vide =
+    non évaluée (invariant 11 : non évaluée ne veut pas dire normale).
+    """
+    decision = (scores > threshold).astype("boolean")
+    decision[scores.isna()] = pd.NA
+    return decision
+
+
 def formula_text():
     """Formule de la règle, en clair, écrite dans le fichier du modèle."""
     return ("score = max( |log_ratio_area - mediane_capteur| / (1,4826 x MAD_capteur), "

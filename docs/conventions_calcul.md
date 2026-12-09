@@ -125,3 +125,11 @@ Humidité non utilisée (point ouvert 7b) : elle reste le drapeau `humidite_elev
 évaluables d'apprentissage. `score_iforest` = opposé de `score_samples` de scikit-learn,
 entre 0 et 1, plus haut = plus inhabituel. Score vide pour une heure non évaluable.
 
+## Seuils et décision (`08_calibrate_thresholds.py`, `common/detectors.py`)
+
+Pour chaque méthode : seuil = quantile (1 − `detection.alert_budget`) des scores des heures
+évaluables de **validation**. Décision : `signalee` si score > seuil, `non_signalee` sinon,
+vide si l'heure n'est pas évaluée. `models/thresholds.json` n'est jamais remplacé une fois
+écrit. `model_version` = `v1-` + 12 premiers caractères de l'empreinte SHA-256 de la règle et
+du modèle.
+

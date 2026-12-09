@@ -319,7 +319,8 @@ Documentation PDF (une fiche par étape + dossier complet dans `docs/pdf/`) :
 | 2 | `common/detectors.py`, `06_fit_stat_rule.py` (essai validé sur décembre 2025, apprentissage définitif après l'archive) | 🔶 |
 | 2 | Journée complète du direct (2026-12-08 UTC, 24 heures en Silver) ; `15_measure_pipeline.py` : réconciliation direct / archive écrite et autotestée, exécution réelle dès la publication de l'archive du jour | 🔶 |
 | 3 | `07_fit_iforest.py` (essai validé sur décembre 2025, entraînement définitif après l'archive) | 🔶 |
-| 3 | Seuils, Gold, export, évaluation | ⬜ |
+| 3 | `08_calibrate_thresholds.py` : seuils sur la validation, gel vérifié (essai validé sur décembre 2025) | 🔶 |
+| 3 | Gold, export, évaluation | ⬜ |
 | 4 | Power BI, échantillons, README final | ⬜ |
 
 ### Décisions en attente
