@@ -46,6 +46,8 @@ API_TIME_FORMAT = "%Y-%m-%d %H:%M:%S"
 PUBLISH_TIMEOUT_SECONDS = 60
 # Les relevés vus sont oubliés après ce délai : le filtre ne renvoie que 5 minutes
 SEEN_RETENTION = timedelta(hours=3)
+# Un appel manqué (API indisponible) est toléré dans une heure ; au-delà, l'heure n'est pas couverte
+MISSED_POLLS_TOLERATED = 1
 
 
 class CollectorState:
@@ -60,6 +62,7 @@ class CollectorState:
         self.started_at = content.get("started_at") or datetime.now(timezone.utc).isoformat()
         self.seen = content.get("seen", {})            # identifiant du relevé -> horodatage
         self.published = set(content.get("published_hours", []))
+        self.not_covered = set(content.get("hours_not_covered", []))  # collecteur arrêté
         self.polls = content.get("polls", [])
 
     def buffer_path(self, hour_text):
@@ -93,7 +96,8 @@ class CollectorState:
         limit = (datetime.now(timezone.utc) - SEEN_RETENTION).isoformat()
         self.seen = {key: stamp for key, stamp in self.seen.items() if stamp >= limit}
         content = {"started_at": self.started_at, "seen": self.seen,
-                   "published_hours": sorted(self.published), "polls": self.polls[-500:]}
+                   "published_hours": sorted(self.published),
+                   "hours_not_covered": sorted(self.not_covered), "polls": self.polls[-500:]}
         temporary = self.path.with_suffix(".tmp")
         temporary.write_text(json.dumps(content, ensure_ascii=False), encoding="utf-8")
         temporary.replace(self.path)
@@ -238,11 +242,31 @@ def poll_once(api, url, registry_sensors, state, client, config, run_id):
     return len(new)
 
 
+def hour_covered(polls, hour, poll_seconds):
+    """Vrai si les appels réussis du collecteur couvrent toute l'heure.
+
+    Entrée : appels enregistrés dans l'état, début de l'heure (UTC), intervalle des appels.
+    Règle : un appel renvoie les 5 dernières minutes ; l'heure est couverte si un appel
+    réussi tombe dans son début, un autre après sa fin, et si deux appels réussis ne sont
+    jamais séparés de plus de `MISSED_POLLS_TOLERATED` + 1 intervalles. Sans cette règle,
+    une heure où le collecteur était arrêté serait publiée comme si tous les capteurs
+    s'étaient tus : une fausse heure silencieuse.
+    """
+    max_gap = timedelta(seconds=(MISSED_POLLS_TOLERATED + 1) * poll_seconds)
+    end = hour + timedelta(hours=1)
+    times = sorted(datetime.fromisoformat(item["at"]) for item in polls if item.get("ok"))
+    window = [t for t in times if hour <= t <= end + max_gap]
+    if not window or window[0] > hour + max_gap or window[-1] < end:
+        return False
+    return all(later - earlier <= max_gap for earlier, later in zip(window, window[1:]))
+
+
 def close_hours(registry, state, client, config, run_id, now):
     """Publie les heures closes depuis plus de `close_grace_minutes`.
 
     Règle : une heure est publiée une seule fois (liste persistante) ; l'heure en cours
-    au démarrage est partielle et n'est pas publiée.
+    au démarrage est partielle et n'est pas publiée ; une heure que le collecteur n'a pas
+    couverte (arrêt, redémarrage du poste) n'est jamais publiée, elle est notée à part.
     """
     grace = timedelta(minutes=config["live"]["close_grace_minutes"])
     started = datetime.fromisoformat(state.started_at)
@@ -251,7 +275,11 @@ def close_hours(registry, state, client, config, run_id, now):
     hour = first_full_hour
     while hour <= last_closable:
         hour_text = quality.format_hour(hour)
-        if hour_text not in state.published:
+        if hour_text not in state.published and hour_text not in state.not_covered                 and not hour_covered(state.polls, hour, config["live"]["poll_seconds"]):
+            state.not_covered.add(hour_text)
+            state.buffer_path(hour_text).unlink(missing_ok=True)
+            LOGGER.warning("Heure %s non couverte par la collecte (collecteur arrêté) : non publiée", hour_text)
+        elif hour_text not in state.published and hour_text not in state.not_covered:
             table = hourly_observations(registry, hour, state.read_buffer(hour_text), config)
             payloads = [json.dumps(build_hourly_message(row, run_id), ensure_ascii=False,
                                    allow_nan=False).encode("utf-8") for row in table.to_dict("records")]
