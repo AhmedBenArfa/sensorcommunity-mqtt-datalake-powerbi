@@ -140,3 +140,11 @@ Gold = Silver + `score_stat`, `flag_stat`, `threshold_stat`, `score_iforest`, `f
 faux = non signalée, vide = non évaluée. Les modèles ne sont chargés que si le registre et les
 fichiers de la règle et du modèle sont exactement ceux enregistrés dans `thresholds.json`.
 
+## Indicateurs métier (hors modèle)
+
+- `is_available` = 1 si `completeness` ≥ `indicators.availability_threshold` (0,8), 0 sinon.
+- Épisode de zone (`12_export_gold.py`, `fact_zone_heure.csv`) : `zone_pm25_moyenne_jour` =
+  moyenne des médianes de zone horaires du jour UTC ; `jour_episode` = 1 si elle dépasse
+  `indicators.episode_reference` (15 µg/m³, niveau-guide OMS 2021 sur 24 h pour les PM2,5).
+  Repère de lecture, jamais un constat réglementaire ni une étiquette pour les détecteurs.
+

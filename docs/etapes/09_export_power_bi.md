@@ -12,7 +12,7 @@ BI ne calcule aucun score**, il lit des décisions déjà prises.
 | Fichier | Une ligne = | Contenu |
 | --- | --- | --- |
 | `fact_observations.csv` | un emplacement × une heure du rejeu natif retenu | Mesures, relevés, complétude, disponibilité, drapeaux (colonnes 0/1), statut et motif, score, seuil et décision du **modèle retenu** |
-| `fact_zone_heure.csv` | une heure | Médiane de zone, emplacements éligibles, météo de la zone (vent, pluie, humidité, température) |
+| `fact_zone_heure.csv` | une heure | Médiane de zone, emplacements éligibles, météo de la zone (vent, pluie, humidité, température), moyenne du jour et repère d'épisode (`jour_episode`) |
 | `comparaison_methodes.csv` | un emplacement × une heure × une méthode | Score, seuil et décision des **deux** méthodes, pour la page de comparaison |
 | `fact_observations_direct.csv` | un emplacement × une heure du direct | Mêmes colonnes que `fact_observations` |
 | `dim_date.csv` | un jour | Année, mois (nom en français), jour de la semaine, week-end |
@@ -59,13 +59,19 @@ donnent des fichiers identiques.
 
 55 225 heures évaluées, 1 135 signalées par Isolation Forest sur le mois.
 
-## Ce qui attend une décision
+## Disponibilité et épisodes de zone (points ouverts 5 et 6, décidés le 2026-12-09)
 
-| Point ouvert | Effet sur l'export |
-| --- | --- |
-| 5 — Seuil de disponibilité | `is_available` calculé avec 0,8 (valeur de départ) |
-| 6 — Repère des épisodes de zone | Pas encore de colonne épisode dans `fact_zone_heure` |
-| 9 — Modèle retenu | Choisi en option pour l'essai ; à fixer après l'évaluation |
+| Indicateur | Règle | Pourquoi |
+| --- | --- | --- |
+| Heure disponible | Au moins 80 % des relevés attendus | Peu sensible : les heures sont muettes ou presque complètes (75,6 % disponibles en décembre à 0,8 ; 72,5 % à 0,9) |
+| Jour en épisode de zone | Moyenne journalière de la médiane de zone > 15 µg/m³ | Niveau-guide OMS 2021 sur 24 h pour les PM2,5 : repère reconnu, indépendant de nos données |
+
+Sur décembre 2025 à février 2026, le repère fait ressortir **un épisode net : 6 jours
+consécutifs, du 20 au 25 janvier 2026** (jusqu'à 22,2 µg/m³ en moyenne sur la ville), et aucun
+autre jour. C'est un repère de **lecture** : jamais un constat réglementaire, jamais une
+étiquette pour les détecteurs.
+
+Reste à décider après l'évaluation : le **modèle retenu** (point 9), choisi en option pour l'essai.
 
 ## Points clés
 

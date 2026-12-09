@@ -5,8 +5,9 @@ Exports (dans `<datalake>/gold/export/`), reconstruits entièrement à chaque la
   - fact_observations.csv : une ligne par emplacement et par heure du rejeu natif retenu,
     jugée par le modèle retenu (`detection.retained_model`) ;
   - fact_zone_heure.csv : une ligne par heure : médiane de zone, emplacements éligibles,
-    météo de la zone (Open-Meteo). La médiane de zone ne se lit qu'ici : la moyenner depuis
-    les observations la pondérerait par le nombre de capteurs ;
+    météo de la zone (Open-Meteo), moyenne du jour et repère d'épisode de zone. La médiane
+    de zone ne se lit qu'ici : la moyenner depuis les observations la pondérerait par le
+    nombre de capteurs ;
   - comparaison_methodes.csv : les deux méthodes, une ligne par heure et par méthode ;
   - fact_observations_direct.csv : les heures du direct déjà en Gold, mêmes colonnes ;
   - dim_date.csv, dim_heure.csv, dim_capteur.csv.
@@ -114,12 +115,16 @@ def method_comparison(gold):
                    "threshold", "decision"]].sort_values(["hour_utc", "location_id", "model_name"])
 
 
-def zone_hours(gold, weather):
-    """Table de faits de la zone : une ligne par heure, médiane de zone et météo.
+def zone_hours(gold, weather, episode_reference):
+    """Table de faits de la zone : une ligne par heure, médiane de zone, météo, épisode.
 
+    Entrée : lignes Gold, météo horaire de la zone, repère d'épisode (µg/m³).
     Sortie : (DataFrame, nombre d'heures où la médiane de zone n'est pas unique).
-    Règle : la médiane de zone est la même pour tous les emplacements d'une heure ; la
-    météo explique, elle ne détecte pas (invariant 6).
+    Règles : la médiane de zone est la même pour tous les emplacements d'une heure ; la
+    météo explique, elle ne détecte pas (invariant 6). Épisode de zone (point ouvert 6) :
+    jour dont la moyenne des médianes de zone horaires dépasse le repère (niveau-guide OMS
+    2021 sur 24 h pour les PM2,5) ; repère de lecture, jamais un constat réglementaire, et
+    jamais une étiquette pour les détecteurs (invariant 4).
     """
     per_hour = gold.groupby("hour_utc").agg(area_pm25_median=("area_pm25_median", "first"),
                                             area_n_sensors=("area_n_sensors", "first"),
@@ -128,7 +133,11 @@ def zone_hours(gold, weather):
     zone = per_hour.drop(columns="variantes").reset_index()
     zone = zone.merge(weather[["hour_utc", *WEATHER_COLUMNS]], on="hour_utc", how="left", validate="one_to_one")
     zone = add_time_columns(zone)
-    return zone[["hour_utc", "date", "hour_of_day", "area_pm25_median", "area_n_sensors", *WEATHER_COLUMNS]], inconsistent
+    zone["zone_pm25_moyenne_jour"] = zone.groupby("date")["area_pm25_median"].transform("mean")
+    zone["jour_episode"] = (zone["zone_pm25_moyenne_jour"] > episode_reference).astype("int64")
+    zone["repere_episode"] = float(episode_reference)
+    return zone[["hour_utc", "date", "hour_of_day", "area_pm25_median", "area_n_sensors", *WEATHER_COLUMNS,
+                 "zone_pm25_moyenne_jour", "jour_episode", "repere_episode"]], inconsistent
 
 
 def dim_date(dates):
@@ -199,7 +208,11 @@ def main():
 
     facts = observations(gold, model_name)
     comparison = method_comparison(gold)
-    zone, inconsistent_zone = zone_hours(gold, weather)
+    episode_reference = config["indicators"].get("episode_reference")
+    if episode_reference is None:
+        LOGGER.error("Repère des épisodes de zone non fixé (indicators.episode_reference)")
+        return 1
+    zone, inconsistent_zone = zone_hours(gold, weather, episode_reference)
     direct_gold = read_direct_gold(lake_root)
     direct = observations(direct_gold, model_name) if len(direct_gold) else pd.DataFrame(columns=FACT_COLUMNS)
     dates = dim_date(list(facts["date"]) + list(direct["date"]))
@@ -222,8 +235,6 @@ def main():
     if not all(item["ok"] for item in checks.values()):
         LOGGER.error("Contrôles échoués : exports non écrits")
         return 1
-    if config["indicators"].get("episode_reference") is None:
-        LOGGER.warning("Repère des épisodes de zone non décidé (point ouvert 6) : pas de colonne épisode")
 
     export_dir = lake_root / "gold" / "export"
     export_dir.mkdir(parents=True, exist_ok=True)
@@ -234,7 +245,9 @@ def main():
     summary = {"run_id": run_id, "model_name": model_name, "model_version": str(gold["model_version"].iloc[0]),
                "lignes_observations": len(facts), "heures": n_hours, "lignes_direct": len(direct),
                "heures_evaluees": int(facts["evaluated"].sum()),
-               "heures_signalees": int((facts["decision"] == "signalee").sum()), "controles": checks}
+               "heures_signalees": int((facts["decision"] == "signalee").sum()),
+               "jours_en_episode": sorted(zone.loc[zone["jour_episode"] == 1, "date"].unique().tolist()),
+               "controles": checks}
     (export_dir / "export_bilan.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
     LOGGER.info("Export terminé : %s", {k: v for k, v in summary.items() if k != "controles"})
     return 0

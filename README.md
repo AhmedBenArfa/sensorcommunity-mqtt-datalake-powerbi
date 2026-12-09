@@ -329,14 +329,13 @@ Documentation PDF (une fiche par étape + dossier complet dans `docs/pdf/`) :
 
 | Point ouvert | Clé de configuration |
 | --- | --- |
-| Seuil de disponibilité (0,8 par défaut) | `indicators.availability_threshold` |
-| Repère des épisodes de zone | `indicators.episode_reference` |
 | Modèle retenu pour l'export principal | `detection.retained_model` |
 | Emplacements du registre sans historique en début de période | — (après le téléchargement complet) |
 
 Déjà tranchés : zone (Stuttgart), période (12 mois), capteurs (SDS011 + BME280/DHT22),
 paramètres d'agrégation, seuil d'humidité, règle statistique, variables d'Isolation Forest
-(sans humidité), heures de collecte en direct.
+(sans humidité), heures de collecte en direct, disponibilité (0,8), épisode de zone (15 µg/m³,
+niveau-guide OMS sur 24 h).
 
 Chaque décision est consignée dans [`docs/journal.md`](docs/journal.md).
 

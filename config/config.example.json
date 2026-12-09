@@ -91,7 +91,7 @@
   },
   "indicators": {
     "availability_threshold": 0.8,
-    "episode_reference": null
+    "episode_reference": 15
   },
   "quality": {
     "pm_min": 0,
