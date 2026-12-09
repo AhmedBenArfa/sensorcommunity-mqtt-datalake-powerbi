@@ -1,0 +1,40 @@
+relationship 1157de26-5c5a-4812-befc-aa4fae29d658
+	fromColumn: FactObservations.date
+	toColumn: DimDate.date
+
+relationship f9334065-0440-4954-b188-441424cae307
+	fromColumn: FactObservations.hour_of_day
+	toColumn: DimHeure.hour_of_day
+
+relationship fdf7b9ae-905c-4677-98f4-49df8e7b1ecf
+	fromColumn: FactObservations.location_id
+	toColumn: DimCapteur.location_id
+
+relationship 210358e5-2580-4ba2-a868-72006765f6ff
+	fromColumn: FactZoneHeure.date
+	toColumn: DimDate.date
+
+relationship 35fedb85-eda8-4432-9500-0db9b1ecdaea
+	fromColumn: FactZoneHeure.hour_of_day
+	toColumn: DimHeure.hour_of_day
+
+relationship f677a807-2047-4de1-a316-73cec83022ec
+	fromColumn: ComparaisonMethodes.date
+	toColumn: DimDate.date
+
+relationship 5eabd113-9afb-476b-814d-824864314479
+	fromColumn: ComparaisonMethodes.hour_of_day
+	toColumn: DimHeure.hour_of_day
+
+relationship c4840d5a-7986-46b3-90c3-51e0ed61559a
+	fromColumn: ComparaisonMethodes.location_id
+	toColumn: DimCapteur.location_id
+
+relationship 547c01be-19f4-4b40-970d-6b82c9f6212d
+	fromColumn: FactObservationsDirect.hour_of_day
+	toColumn: DimHeure.hour_of_day
+
+relationship 68f36f81-40c9-44e3-97c5-59a1b0a027bd
+	fromColumn: FactObservationsDirect.location_id
+	toColumn: DimCapteur.location_id
+

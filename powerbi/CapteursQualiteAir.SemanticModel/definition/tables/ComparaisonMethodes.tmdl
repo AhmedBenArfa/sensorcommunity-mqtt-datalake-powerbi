@@ -1,0 +1,106 @@
+/// Les décisions des deux méthodes pour chaque emplacement et chaque heure du rejeu natif retenu (deux lignes par heure)
+table ComparaisonMethodes
+	lineageTag: 74cfd08d-3226-4476-8fda-8fdb842fae6c
+
+	column location_id
+		dataType: int64
+		lineageTag: 3ec14c4e-b712-41f2-b95d-a4ec7f69b6f6
+		summarizeBy: none
+		sourceColumn: location_id
+
+		annotation SummarizationSetBy = User
+
+	column hour_utc
+		dataType: dateTime
+		formatString: dd/mm/yyyy hh:nn
+		lineageTag: ee0aa3ca-3c1f-4eda-af5d-8b13916c72de
+		summarizeBy: none
+		sourceColumn: hour_utc
+
+		annotation SummarizationSetBy = User
+
+	column date
+		dataType: dateTime
+		formatString: Short Date
+		lineageTag: bdffe609-9a9b-4268-a9d3-250e8ffa7256
+		summarizeBy: none
+		sourceColumn: date
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column hour_of_day
+		dataType: int64
+		lineageTag: 29c1f9c2-4e95-46bd-9829-e457627a2fe7
+		summarizeBy: none
+		sourceColumn: hour_of_day
+
+		annotation SummarizationSetBy = User
+
+	column model_name
+		dataType: string
+		lineageTag: cd4a9cb8-fb73-4c0f-a516-2e8be3d560d9
+		summarizeBy: none
+		sourceColumn: model_name
+
+		annotation SummarizationSetBy = User
+
+	column evaluated
+		dataType: int64
+		lineageTag: c6c39e61-9df7-46d0-829a-2aa50cc303f1
+		summarizeBy: none
+		sourceColumn: evaluated
+
+		annotation SummarizationSetBy = User
+
+	column score
+		dataType: double
+		formatString: 0.000
+		lineageTag: 140dce58-fb23-4936-b405-42a969d6d4ab
+		summarizeBy: none
+		sourceColumn: score
+
+		annotation SummarizationSetBy = User
+
+	column threshold
+		dataType: double
+		formatString: 0.000
+		lineageTag: dae72273-258a-4893-872d-4ff3b4cc5622
+		summarizeBy: none
+		sourceColumn: threshold
+
+		annotation SummarizationSetBy = User
+
+	column decision
+		dataType: string
+		lineageTag: 277c2d61-23d3-4033-8df2-0922020d1d68
+		summarizeBy: none
+		sourceColumn: decision
+
+		annotation SummarizationSetBy = User
+
+	column methode
+		dataType: string
+		lineageTag: 36d6df29-c1ca-44f8-aa24-169bfec9dc55
+		summarizeBy: none
+		sourceColumn: methode
+
+		annotation SummarizationSetBy = User
+
+	partition ComparaisonMethodes = m
+		mode: import
+		source =
+				// Auteur : Ahmed Ben Arfa
+				// comparaison_methodes.csv du dossier d'export (paramètre DossierExport), typé avec les paramètres régionaux en-US
+				// (point décimal) ; une case vide reste vide (null), jamais zéro.
+				let
+				    Source = LireCsv("comparaison_methodes.csv"),
+				    Types = Table.TransformColumnTypes(Source, {{"location_id", Int64.Type}, {"hour_utc", type datetime}, {"date", type date}, {"hour_of_day", Int64.Type}, {"model_name", type text}, {"evaluated", Int64.Type}, {"score", type number}, {"threshold", type number}, {"decision", type text}}, "en-US"),
+				    Vides = Table.ReplaceValue(Types, "", null, Replacer.ReplaceValue, {"decision"}),
+				    Libelles = Table.AddColumn(Vides, "methode", each if [model_name] = "regle_statistique" then "Règle statistique" else if [model_name] = "isolation_forest" then "Isolation Forest" else [model_name], type text)
+				in
+				    Libelles
+
+	annotation PBI_ResultType = Table
+

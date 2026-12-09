@@ -1,0 +1,152 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "97f5fca2bd3257c8c891",
+  "position": {
+    "x": 24,
+    "y": 444,
+    "z": 4,
+    "height": 236,
+    "width": 1232,
+    "tabOrder": 4
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "FactObservationsDirect"
+                    }
+                  },
+                  "Property": "hour_utc"
+                }
+              },
+              "queryRef": "FactObservationsDirect.hour_utc",
+              "nativeQueryRef": "hour_utc",
+              "displayName": "Heure (UTC)"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "DimCapteur"
+                    }
+                  },
+                  "Property": "emplacement"
+                }
+              },
+              "queryRef": "DimCapteur.emplacement",
+              "nativeQueryRef": "emplacement",
+              "displayName": "Emplacement"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "FactObservationsDirect"
+                    }
+                  },
+                  "Property": "pm25_median"
+                }
+              },
+              "queryRef": "FactObservationsDirect.pm25_median",
+              "nativeQueryRef": "pm25_median",
+              "displayName": "PM2,5 médian"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "FactObservationsDirect"
+                    }
+                  },
+                  "Property": "n_readings"
+                }
+              },
+              "queryRef": "FactObservationsDirect.n_readings",
+              "nativeQueryRef": "n_readings",
+              "displayName": "Relevés"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "FactObservationsDirect"
+                    }
+                  },
+                  "Property": "decision_libelle"
+                }
+              },
+              "queryRef": "FactObservationsDirect.decision_libelle",
+              "nativeQueryRef": "decision_libelle",
+              "displayName": "Décision"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "FactObservationsDirect"
+                  }
+                },
+                "Property": "hour_utc"
+              }
+            },
+            "direction": "Descending"
+          }
+        ],
+        "isDefaultSort": true
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Dernières heures reçues'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

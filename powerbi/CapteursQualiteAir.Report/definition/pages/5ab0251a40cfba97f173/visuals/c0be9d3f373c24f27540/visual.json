@@ -1,0 +1,203 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "c0be9d3f373c24f27540",
+  "position": {
+    "x": 640,
+    "y": 192,
+    "z": 7,
+    "height": 488,
+    "width": 616,
+    "tabOrder": 7
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "DimCapteur"
+                    }
+                  },
+                  "Property": "emplacement"
+                }
+              },
+              "queryRef": "DimCapteur.emplacement",
+              "nativeQueryRef": "emplacement",
+              "displayName": "Emplacement"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Mesures"
+                    }
+                  },
+                  "Property": "Statut du capteur"
+                }
+              },
+              "queryRef": "Mesures.Statut du capteur",
+              "nativeQueryRef": "Statut du capteur",
+              "displayName": "Statut"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Mesures"
+                    }
+                  },
+                  "Property": "Taux d'alertes"
+                }
+              },
+              "queryRef": "Mesures.Taux d'alertes",
+              "nativeQueryRef": "Taux d'alertes"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Mesures"
+                    }
+                  },
+                  "Property": "Heures signalées"
+                }
+              },
+              "queryRef": "Mesures.Heures signalées",
+              "nativeQueryRef": "Heures signalées",
+              "displayName": "Signalées"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Mesures"
+                    }
+                  },
+                  "Property": "Heures évaluées"
+                }
+              },
+              "queryRef": "Mesures.Heures évaluées",
+              "nativeQueryRef": "Heures évaluées",
+              "displayName": "Évaluées"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Mesures"
+                    }
+                  },
+                  "Property": "PM2,5 médian du capteur"
+                }
+              },
+              "queryRef": "Mesures.PM2,5 médian du capteur",
+              "nativeQueryRef": "PM2,5 médian du capteur",
+              "displayName": "PM2,5 médian"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Mesures"
+                    }
+                  },
+                  "Property": "Heures en humidité élevée"
+                }
+              },
+              "queryRef": "Mesures.Heures en humidité élevée",
+              "nativeQueryRef": "Heures en humidité élevée",
+              "displayName": "Humidité élevée"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Mesures"
+                    }
+                  },
+                  "Property": "Heures sans climat"
+                }
+              },
+              "queryRef": "Mesures.Heures sans climat",
+              "nativeQueryRef": "Heures sans climat",
+              "displayName": "Sans climat"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Measure": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "Mesures"
+                  }
+                },
+                "Property": "Taux d'alertes"
+              }
+            },
+            "direction": "Descending"
+          }
+        ],
+        "isDefaultSort": true
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Capteurs à examiner'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Triés par taux d''alertes ; les drapeaux expliquent, ils ne détectent pas'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

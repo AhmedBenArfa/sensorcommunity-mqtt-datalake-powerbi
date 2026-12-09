@@ -1,0 +1,334 @@
+/// Mesures DAX du rapport (docs/mesures_dax.md), rangées par dossier
+table Mesures
+	lineageTag: e9c7496c-86c0-4ae3-ae14-5657b7f7cbb3
+
+	/// Emplacements du registre figé
+	measure 'Emplacements suivis' = COUNTROWS ( DimCapteur )
+		formatString: 0
+		displayFolder: 1. Réseau
+		lineageTag: 68071d16-5000-42ee-81df-dd20992c7f30
+
+	/// Lignes de FactObservations : une par emplacement et par heure, heures silencieuses comprises
+	measure 'Heures attendues' = COUNTROWS ( FactObservations )
+		formatString: #,0
+		displayFolder: 1. Réseau
+		lineageTag: b1d4030f-98ac-47a0-9c64-38b0af9141c9
+
+	/// Heures dont la complétude atteint le seuil de disponibilité (0,8)
+	measure 'Heures conformes' = CALCULATE ( COUNTROWS ( FactObservations ), FactObservations[is_available] = 1 )
+		formatString: #,0
+		displayFolder: 1. Réseau
+		lineageTag: 040292c2-0298-477e-8e46-1c526768bb46
+
+	/// Heures conformes / heures attendues
+	measure 'Taux de disponibilité' = DIVIDE ( [Heures conformes], [Heures attendues] )
+		formatString: 0.0%
+		displayFolder: 1. Réseau
+		lineageTag: c3cf9089-2de1-4638-9a71-3af069fc2580
+
+	/// Heures sans aucun relevé
+	measure 'Heures silencieuses' = CALCULATE ( COUNTROWS ( FactObservations ), FactObservations[n_readings] = 0 )
+		formatString: #,0
+		displayFolder: 1. Réseau
+		lineageTag: 9d8b32a5-8d73-4adb-8c31-8a450cda8033
+
+	/// Emplacements sans aucun relevé sur toute la période filtrée
+	measure 'Capteurs silencieux' =
+			COUNTROWS (
+			    FILTER (
+			        VALUES ( DimCapteur[location_id] ),
+			        [Heures attendues] > 0
+			            && CALCULATE ( SUM ( FactObservations[n_readings] ) ) = 0
+			    )
+			)
+		formatString: 0
+		displayFolder: 1. Réseau
+		lineageTag: f5ff12be-4652-4cfa-9a6a-7196a7724cd8
+
+	/// Moyenne de la médiane horaire de zone, lue dans FactZoneHeure uniquement (jamais depuis FactObservations : elle serait pondérée par le nombre de capteurs). Par jour : la moyenne journalière qui définit l'épisode
+	measure 'PM2,5 médian de zone' = AVERAGE ( FactZoneHeure[area_pm25_median] )
+		formatString: 0.0
+		displayFolder: 2. Qualité de l'air
+		lineageTag: 2162c5ba-128b-427b-a9d8-ac742a89f14e
+
+	/// Repère de lecture des épisodes de zone : niveau-guide journalier de l'OMS (2021), jamais un constat réglementaire
+	measure 'Repère épisode (µg/m³)' = MAX ( FactZoneHeure[repere_episode] )
+		formatString: 0
+		displayFolder: 2. Qualité de l'air
+		lineageTag: 5e9a91f1-77de-4284-86ec-96538dc52c8a
+
+	/// Jours dont la moyenne journalière de la médiane de zone dépasse le repère
+	measure 'Jours en épisode' = CALCULATE ( DISTINCTCOUNT ( FactZoneHeure[date] ), FactZoneHeure[jour_episode] = 1 )
+		formatString: 0
+		displayFolder: 2. Qualité de l'air
+		lineageTag: df6d6d62-ec99-44a8-999a-a294b42b2a15
+
+	/// Jours de la période filtrée
+	measure 'Jours observés' = DISTINCTCOUNT ( FactZoneHeure[date] )
+		formatString: 0
+		displayFolder: 2. Qualité de l'air
+		lineageTag: 30e6ea1c-a3db-44a0-be6a-1bbab4ebc474
+
+	/// Nombre moyen d'emplacements éligibles qui forment la médiane de zone
+	measure 'Emplacements éligibles par heure' = AVERAGE ( FactZoneHeure[area_n_sensors] )
+		formatString: 0.0
+		displayFolder: 2. Qualité de l'air
+		lineageTag: 3ff9104e-c1ad-4132-9917-28c4e1573a93
+
+	/// Médiane des PM2,5 horaires d'un capteur (heures avec mesure) : descriptif, un capteur ne se juge pas sur son niveau absolu
+	measure 'PM2,5 médian du capteur' = MEDIAN ( FactObservations[pm25_median] )
+		formatString: 0.0
+		displayFolder: 2. Qualité de l'air
+		lineageTag: 0e0fd651-1298-48bd-a931-0cfea08ac6c1
+
+	/// Météo de la zone : explique, ne détecte pas
+	measure 'Vent moyen (km/h)' = AVERAGE ( FactZoneHeure[wind_speed_10m] )
+		formatString: 0.0
+		displayFolder: 2. Qualité de l'air
+		lineageTag: fd372f69-5b21-4e81-81cd-4c3ccd596b0a
+
+	/// Cumul des précipitations de la zone
+	measure 'Précipitations (mm)' = SUM ( FactZoneHeure[precipitation] )
+		formatString: 0.0
+		displayFolder: 2. Qualité de l'air
+		lineageTag: d9dd19d8-cbdd-47df-afbc-14d6a024b08d
+
+	/// Humidité relative moyenne de la zone (Open-Meteo), en %
+	measure 'Humidité de l''air moyenne' = AVERAGE ( FactZoneHeure[relative_humidity_2m] )
+		formatString: 0
+		displayFolder: 2. Qualité de l'air
+		lineageTag: ddcd123e-61cb-41fe-b7cf-d87cfbab4d7d
+
+	/// Température moyenne de la zone (Open-Meteo)
+	measure 'Température moyenne (°C)' = AVERAGE ( FactZoneHeure[temperature_2m] )
+		formatString: 0.0
+		displayFolder: 2. Qualité de l'air
+		lineageTag: 97928b9d-fca7-4c8d-9056-3c59f361acc9
+
+	/// Heures éligibles, jugées par le modèle retenu
+	measure 'Heures évaluées' = CALCULATE ( COUNTROWS ( FactObservations ), FactObservations[evaluated] = 1 )
+		formatString: #,0
+		displayFolder: 3. Alertes
+		lineageTag: ec8da422-f08d-46f7-80fa-b4abd45eaf7f
+
+	/// Heures atypiques signalées par le modèle retenu
+	measure 'Heures signalées' = CALCULATE ( COUNTROWS ( FactObservations ), FactObservations[decision] = "signalee" )
+		formatString: #,0
+		displayFolder: 3. Alertes
+		lineageTag: be406d52-5491-4f3e-a939-37b5dd733f85
+
+	/// Heures signalées / heures évaluées
+	measure 'Taux d''alertes' = DIVIDE ( [Heures signalées], [Heures évaluées] )
+		formatString: 0.00%
+		displayFolder: 3. Alertes
+		lineageTag: 6994f5f6-c31f-46c8-ae7f-1b2302295292
+
+	/// Emplacements ayant au moins une heure signalée
+	measure 'Emplacements avec alerte' = CALCULATE ( DISTINCTCOUNT ( FactObservations[location_id] ), FactObservations[decision] = "signalee" )
+		formatString: 0
+		displayFolder: 3. Alertes
+		lineageTag: 063a06e6-c677-458d-a476-78b80fe3d0a3
+
+	/// Emplacements dont le taux d'alertes dépasse le seuil choisi avec le curseur « Seuil capteur à vérifier »
+	measure 'Capteurs à vérifier' =
+			COUNTROWS (
+			    FILTER ( VALUES ( DimCapteur[location_id] ), [Taux d'alertes] > [Seuil choisi] )
+			)
+		formatString: 0
+		displayFolder: 3. Alertes
+		lineageTag: fef4df2c-5159-483e-aa38-fb386c7eaddd
+
+	/// « à vérifier » pour un emplacement au-dessus du seuil, vide sinon (pour les tableaux)
+	measure 'Statut du capteur' = IF ( [Heures évaluées] > 0 && [Taux d'alertes] > [Seuil choisi], "à vérifier" )
+		displayFolder: 3. Alertes
+		lineageTag: b8fd8791-7298-494a-89c7-d98e5203aac9
+
+	/// Concentration des alertes : part portée par les 10 emplacements les plus signalés (ex aequo inclus)
+	measure 'Part des alertes des 10 capteurs les plus signalés' =
+			VAR Top10 = TOPN ( 10, VALUES ( DimCapteur[location_id] ), [Heures signalées] )
+			RETURN
+			    DIVIDE ( CALCULATE ( [Heures signalées], Top10 ), [Heures signalées] )
+		formatString: 0%
+		displayFolder: 3. Alertes
+		lineageTag: b7184cef-403b-429c-b469-e35f0e457802
+
+	/// Descriptif : le drapeau explique, il ne détecte pas
+	measure 'Part des alertes en humidité élevée' = DIVIDE ( CALCULATE ( [Heures signalées], FactObservations[flag_humidite_elevee] = 1 ), [Heures signalées] )
+		formatString: 0%
+		displayFolder: 3. Alertes
+		lineageTag: aebc73e8-1897-4c3b-8939-155239c97310
+
+	/// Effectifs de contrôle : à croiser avec quality_reason (motif)
+	measure 'Heures non évaluées' = CALCULATE ( COUNTROWS ( FactObservations ), FactObservations[evaluated] = 0 )
+		formatString: #,0
+		displayFolder: 4. Contrôles
+		lineageTag: a1c60a20-340f-48a8-9fce-3bee2e3bbe33
+
+	/// Heures évaluées / heures attendues
+	measure 'Part des heures évaluées' = DIVIDE ( [Heures évaluées], [Heures attendues] )
+		formatString: 0.0%
+		displayFolder: 4. Contrôles
+		lineageTag: b12d32df-19c9-495d-aa02-e960a8e13f6a
+
+	/// Drapeau humidite_elevee
+	measure 'Heures en humidité élevée' = CALCULATE ( COUNTROWS ( FactObservations ), FactObservations[flag_humidite_elevee] = 1 )
+		formatString: #,0
+		displayFolder: 4. Contrôles
+		lineageTag: 69d35551-d8ea-472f-8dd4-d1e7b3de7514
+
+	/// Drapeau climat_absent
+	measure 'Heures sans climat' = CALCULATE ( COUNTROWS ( FactObservations ), FactObservations[flag_climat_absent] = 1 )
+		formatString: #,0
+		displayFolder: 4. Contrôles
+		lineageTag: 9ce9da4f-ea71-4448-b262-e5df5230731b
+
+	/// Drapeau releves_incomplets
+	measure 'Heures aux relevés incomplets' = CALCULATE ( COUNTROWS ( FactObservations ), FactObservations[flag_releves_incomplets] = 1 )
+		formatString: #,0
+		displayFolder: 4. Contrôles
+		lineageTag: e8ff1bce-28b2-4f90-9500-61031aa5cd7f
+
+	/// Décisions de la règle statistique
+	measure 'Heures signalées (règle statistique)' =
+			CALCULATE (
+			    COUNTROWS ( ComparaisonMethodes ),
+			    ComparaisonMethodes[model_name] = "regle_statistique",
+			    ComparaisonMethodes[decision] = "signalee"
+			)
+		formatString: #,0
+		displayFolder: 5. Méthodes
+		lineageTag: 58a272e6-bf77-41ea-8713-6b6ab86fa5a3
+
+	/// Décisions d'Isolation Forest
+	measure 'Heures signalées (Isolation Forest)' =
+			CALCULATE (
+			    COUNTROWS ( ComparaisonMethodes ),
+			    ComparaisonMethodes[model_name] = "isolation_forest",
+			    ComparaisonMethodes[decision] = "signalee"
+			)
+		formatString: #,0
+		displayFolder: 5. Méthodes
+		lineageTag: f8f586b4-88b3-4552-9921-c96e2f9b2d78
+
+	/// Signalées / évaluées, règle statistique
+	measure 'Taux d''alertes (règle statistique)' =
+			DIVIDE (
+			    [Heures signalées (règle statistique)],
+			    CALCULATE ( COUNTROWS ( ComparaisonMethodes ), ComparaisonMethodes[model_name] = "regle_statistique", ComparaisonMethodes[evaluated] = 1 )
+			)
+		formatString: 0.00%
+		displayFolder: 5. Méthodes
+		lineageTag: e906c522-e946-4ba4-9f1c-41c6be8ac4a0
+
+	/// Signalées / évaluées, Isolation Forest
+	measure 'Taux d''alertes (Isolation Forest)' =
+			DIVIDE (
+			    [Heures signalées (Isolation Forest)],
+			    CALCULATE ( COUNTROWS ( ComparaisonMethodes ), ComparaisonMethodes[model_name] = "isolation_forest", ComparaisonMethodes[evaluated] = 1 )
+			)
+		formatString: 0.00%
+		displayFolder: 5. Méthodes
+		lineageTag: ef7d8ddc-6e0f-4150-ba02-a926dd53bb2d
+
+	/// Accord des détecteurs : heures signalées par la règle ET par Isolation Forest
+	measure 'Heures signalées par les deux méthodes' =
+			COUNTROWS (
+			    FILTER (
+			        GROUPBY (
+			            CALCULATETABLE ( ComparaisonMethodes, ComparaisonMethodes[decision] = "signalee" ),
+			            ComparaisonMethodes[location_id],
+			            ComparaisonMethodes[hour_utc],
+			            "n", COUNTX ( CURRENTGROUP (), 1 )
+			        ),
+			        [n] = 2
+			    )
+			)
+		formatString: #,0
+		displayFolder: 5. Méthodes
+		lineageTag: 6605bb2f-b220-4cf0-acab-7b9c6a7ee796
+
+	/// Heures captées en direct et jugées (export séparé)
+	measure 'Heures reçues en direct' = COUNTROWS ( FactObservationsDirect )
+		formatString: #,0
+		displayFolder: 6. Direct
+		lineageTag: e807b47d-5782-4016-9ec7-3e1d16f6d6b0
+
+	/// Heure UTC la plus récente du direct
+	measure 'Dernière heure reçue (UTC)' = MAX ( FactObservationsDirect[hour_utc] )
+		formatString: dd/mm/yyyy hh:nn
+		displayFolder: 6. Direct
+		lineageTag: 26ffa87c-8695-4231-8d28-f70d77a83c5a
+
+	/// Heures conformes / heures reçues, en direct
+	measure 'Taux de disponibilité (direct)' =
+			DIVIDE (
+			    CALCULATE ( COUNTROWS ( FactObservationsDirect ), FactObservationsDirect[is_available] = 1 ),
+			    [Heures reçues en direct]
+			)
+		formatString: 0.0%
+		displayFolder: 6. Direct
+		lineageTag: 9fa7d9b0-7325-49e5-a907-57c149e7e290
+
+	/// Heures du direct signalées par le modèle retenu
+	measure 'Heures signalées (direct)' = CALCULATE ( COUNTROWS ( FactObservationsDirect ), FactObservationsDirect[decision] = "signalee" )
+		formatString: #,0
+		displayFolder: 6. Direct
+		lineageTag: 842f787f-0a11-4007-9a8d-016f2def72b4
+
+	/// Signalées / évaluées, en direct
+	measure 'Taux d''alertes (direct)' =
+			DIVIDE (
+			    [Heures signalées (direct)],
+			    CALCULATE ( COUNTROWS ( FactObservationsDirect ), FactObservationsDirect[evaluated] = 1 )
+			)
+		formatString: 0.00%
+		displayFolder: 6. Direct
+		lineageTag: 54cd6d85-f4c2-485e-aa75-552c863b62c0
+
+	/// Texte de la période filtrée, pour l'en-tête des pages
+	measure 'Période affichée' =
+			VAR Debut = MIN ( FactZoneHeure[date] )
+			VAR Fin = MAX ( FactZoneHeure[date] )
+			RETURN
+			    IF ( NOT ISBLANK ( Debut ), "Du " & FORMAT ( Debut, "dd/mm/yyyy" ) & " au " & FORMAT ( Fin, "dd/mm/yyyy" ) & " · heures en UTC" )
+		displayFolder: 7. Libellés
+		lineageTag: 8eb5f464-186c-4e0b-9853-d6a49863b800
+
+	/// Méthode et version de modèle de l'export principal
+	measure 'Modèle retenu' =
+			VAR Nom = SELECTEDVALUE ( FactObservations[model_name] )
+			VAR Version = SELECTEDVALUE ( FactObservations[model_version] )
+			RETURN
+			    SWITCH ( Nom, "regle_statistique", "Règle statistique", "isolation_forest", "Isolation Forest", Nom ) & " · " & Version
+		displayFolder: 7. Libellés
+		lineageTag: ffe8cf47-b898-45fd-ad09-706b8f7e5c43
+
+	/// Latitude de l'emplacement (pour le nuage de points des positions)
+	measure Latitude = MAX ( DimCapteur[lat] )
+		formatString: 0.000
+		displayFolder: 8. Carte
+		lineageTag: bd08f724-4a44-43e9-b025-a3b3bd9eff25
+
+	/// Longitude de l'emplacement (pour le nuage de points des positions)
+	measure Longitude = MAX ( DimCapteur[lon] )
+		formatString: 0.000
+		displayFolder: 8. Carte
+		lineageTag: a68cd416-d298-47bd-83a3-4be229308d0b
+
+	column Colonne_Masquee
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: c6a16b90-8b8f-458f-aa32-197daaa63d0b
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Colonne_Masquee]
+
+		annotation SummarizationSetBy = User
+
+	partition Mesures = calculated
+		mode: import
+		source =
+				// Auteur : Ahmed Ben Arfa
+				ROW ( "Colonne_Masquee", 0 )
+

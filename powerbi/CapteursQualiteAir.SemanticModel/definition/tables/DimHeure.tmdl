@@ -1,0 +1,45 @@
+/// Les 24 heures de la journée, en UTC, avec leur tranche
+table DimHeure
+	lineageTag: 53f6c53c-d730-4e0e-86df-6dfa89f8df54
+
+	column hour_of_day
+		dataType: int64
+		isKey
+		lineageTag: 2e60d8fd-8a37-45a8-8dc5-ff3d08cc73d6
+		summarizeBy: none
+		sourceColumn: hour_of_day
+
+		annotation SummarizationSetBy = User
+
+	column libelle
+		dataType: string
+		lineageTag: 90f75778-0f46-4582-be64-5cbbfea82b36
+		summarizeBy: none
+		sourceColumn: libelle
+		sortByColumn: hour_of_day
+
+		annotation SummarizationSetBy = User
+
+	column tranche
+		dataType: string
+		lineageTag: 7a7db8f3-1be0-4e68-8a87-86e5ae0c6b6b
+		summarizeBy: none
+		sourceColumn: tranche
+
+		annotation SummarizationSetBy = User
+
+	partition DimHeure = m
+		mode: import
+		source =
+				// Auteur : Ahmed Ben Arfa
+				// dim_heure.csv du dossier d'export (paramètre DossierExport), typé avec les paramètres régionaux en-US
+				// (point décimal) ; une case vide reste vide (null), jamais zéro.
+				let
+				    Source = LireCsv("dim_heure.csv"),
+				    Types = Table.TransformColumnTypes(Source, {{"hour_of_day", Int64.Type}, {"libelle", type text}, {"tranche", type text}}, "en-US"),
+				    Vides = Types
+				in
+				    Vides
+
+	annotation PBI_ResultType = Table
+

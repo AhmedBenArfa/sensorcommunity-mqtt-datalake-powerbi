@@ -27,66 +27,280 @@
   "maximum": "#0E3D7E",
   "null": "#C8D1DA",
   "textClasses": {
-    "callout": { "fontSize": 26, "fontFace": "Segoe UI Semibold", "color": "#12344D" },
-    "title": { "fontSize": 12, "fontFace": "Segoe UI Semibold", "color": "#1B2B3A" },
-    "header": { "fontSize": 11, "fontFace": "Segoe UI Semibold", "color": "#1B2B3A" },
-    "label": { "fontSize": 10, "fontFace": "Segoe UI", "color": "#5B6B7A" }
+    "callout": {
+      "fontSize": 26,
+      "fontFace": "Segoe UI Semibold",
+      "color": "#12344D"
+    },
+    "title": {
+      "fontSize": 12,
+      "fontFace": "Segoe UI Semibold",
+      "color": "#1B2B3A"
+    },
+    "header": {
+      "fontSize": 11,
+      "fontFace": "Segoe UI Semibold",
+      "color": "#1B2B3A"
+    },
+    "label": {
+      "fontSize": 10,
+      "fontFace": "Segoe UI",
+      "color": "#5B6B7A"
+    }
   },
   "visualStyles": {
     "page": {
       "*": {
-        "outspace": [{ "color": { "solid": { "color": "#E6ECF2" } } }]
+        "background": [
+          {
+            "color": {
+              "solid": {
+                "color": "#F3F6F9"
+              }
+            },
+            "transparency": 0
+          }
+        ],
+        "outspace": [
+          {
+            "color": {
+              "solid": {
+                "color": "#E6ECF2"
+              }
+            },
+            "transparency": 0
+          }
+        ]
       }
     },
     "*": {
       "*": {
-        "background": [{ "show": true, "color": { "solid": { "color": "#FFFFFF" } }, "transparency": 0 }],
-        "border": [{ "show": true, "color": { "solid": { "color": "#DCE3EA" } }, "radius": 8 }],
-        "dropShadow": [{ "show": false }],
-        "title": [{ "show": true, "fontColor": { "solid": { "color": "#1B2B3A" } }, "fontSize": 11,
-                    "fontFamily": "Segoe UI Semibold", "alignment": "left" }],
-        "padding": [{ "top": 8, "bottom": 8, "left": 10, "right": 10 }],
-        "visualHeader": [{ "foreground": { "solid": { "color": "#5B6B7A" } },
-                           "background": { "solid": { "color": "#FFFFFF" } } }]
+        "background": [
+          {
+            "show": true,
+            "color": {
+              "solid": {
+                "color": "#FFFFFF"
+              }
+            },
+            "transparency": 0
+          }
+        ],
+        "border": [
+          {
+            "show": true,
+            "color": {
+              "solid": {
+                "color": "#DCE3EA"
+              }
+            },
+            "radius": 8
+          }
+        ],
+        "dropShadow": [
+          {
+            "show": false
+          }
+        ],
+        "title": [
+          {
+            "show": true,
+            "fontColor": {
+              "solid": {
+                "color": "#1B2B3A"
+              }
+            },
+            "fontSize": 11,
+            "fontFamily": "Segoe UI Semibold",
+            "alignment": "left"
+          }
+        ],
+        "padding": [
+          {
+            "top": 8,
+            "bottom": 8,
+            "left": 10,
+            "right": 10
+          }
+        ],
+        "visualHeader": [
+          {
+            "foreground": {
+              "solid": {
+                "color": "#5B6B7A"
+              }
+            },
+            "background": {
+              "solid": {
+                "color": "#FFFFFF"
+              }
+            }
+          }
+        ]
       }
     },
     "card": {
       "*": {
-        "labels": [{ "color": { "solid": { "color": "#12344D" } }, "fontSize": 26, "fontFamily": "Segoe UI Semibold" }],
-        "categoryLabels": [{ "color": { "solid": { "color": "#5B6B7A" } }, "fontSize": 10 }]
+        "labels": [
+          {
+            "color": {
+              "solid": {
+                "color": "#12344D"
+              }
+            },
+            "fontSize": 26,
+            "fontFamily": "Segoe UI Semibold"
+          }
+        ],
+        "categoryLabels": [
+          {
+            "color": {
+              "solid": {
+                "color": "#5B6B7A"
+              }
+            },
+            "fontSize": 10
+          }
+        ]
       }
     },
     "tableEx": {
       "*": {
-        "columnHeaders": [{ "fontColor": { "solid": { "color": "#FFFFFF" } },
-                            "backColor": { "solid": { "color": "#12344D" } }, "fontFamily": "Segoe UI Semibold" }],
-        "values": [{ "fontColorPrimary": { "solid": { "color": "#1B2B3A" } },
-                     "backColorPrimary": { "solid": { "color": "#FFFFFF" } },
-                     "backColorSecondary": { "solid": { "color": "#F3F6F9" } } }],
-        "grid": [{ "gridHorizontalColor": { "solid": { "color": "#E6ECF2" } } }]
+        "columnHeaders": [
+          {
+            "fontColor": {
+              "solid": {
+                "color": "#FFFFFF"
+              }
+            },
+            "backColor": {
+              "solid": {
+                "color": "#12344D"
+              }
+            },
+            "fontFamily": "Segoe UI Semibold"
+          }
+        ],
+        "values": [
+          {
+            "fontColorPrimary": {
+              "solid": {
+                "color": "#1B2B3A"
+              }
+            },
+            "backColorPrimary": {
+              "solid": {
+                "color": "#FFFFFF"
+              }
+            },
+            "backColorSecondary": {
+              "solid": {
+                "color": "#F3F6F9"
+              }
+            }
+          }
+        ],
+        "grid": [
+          {
+            "gridHorizontalColor": {
+              "solid": {
+                "color": "#E6ECF2"
+              }
+            }
+          }
+        ]
       }
     },
     "slicer": {
       "*": {
-        "background": [{ "show": true, "color": { "solid": { "color": "#FFFFFF" } }, "transparency": 0 }]
+        "background": [
+          {
+            "show": true,
+            "color": {
+              "solid": {
+                "color": "#FFFFFF"
+              }
+            },
+            "transparency": 0
+          }
+        ]
       }
     },
     "textbox": {
       "*": {
-        "background": [{ "show": false }],
-        "border": [{ "show": false }]
+        "background": [
+          {
+            "show": false
+          }
+        ],
+        "border": [
+          {
+            "show": false
+          }
+        ],
+        "padding": [
+          {
+            "top": 0,
+            "bottom": 0,
+            "left": 0,
+            "right": 0
+          }
+        ],
+        "title": [
+          {
+            "show": false
+          }
+        ]
       }
     },
     "image": {
       "*": {
-        "background": [{ "show": false }],
-        "border": [{ "show": false }]
+        "background": [
+          {
+            "show": false
+          }
+        ],
+        "border": [
+          {
+            "show": false
+          }
+        ]
       }
     },
     "shape": {
       "*": {
-        "background": [{ "show": false }],
-        "border": [{ "show": false }]
+        "background": [
+          {
+            "show": false
+          }
+        ],
+        "border": [
+          {
+            "show": false
+          }
+        ]
+      }
+    },
+    "cardVisual": {
+      "*": {
+        "background": [
+          {
+            "show": false
+          }
+        ],
+        "border": [
+          {
+            "show": false
+          }
+        ],
+        "padding": [
+          {
+            "top": 0,
+            "bottom": 0,
+            "left": 0,
+            "right": 0
+          }
+        ]
       }
     }
   }

@@ -1,0 +1,126 @@
+/// Une ligne par heure UTC : médiane de zone, emplacements éligibles, météo de la zone, repère d'épisode. Seule source du niveau de zone
+table FactZoneHeure
+	lineageTag: aef3cf4b-0296-4770-a799-2e2595615038
+
+	column hour_utc
+		dataType: dateTime
+		formatString: dd/mm/yyyy hh:nn
+		lineageTag: 3eebc4ba-00da-4406-a521-a215c43fa590
+		summarizeBy: none
+		sourceColumn: hour_utc
+
+		annotation SummarizationSetBy = User
+
+	column date
+		dataType: dateTime
+		formatString: Short Date
+		lineageTag: 9bc063f0-6d10-4adc-b6c9-76d40aa3f9cc
+		summarizeBy: none
+		sourceColumn: date
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column hour_of_day
+		dataType: int64
+		lineageTag: eaf5a533-89a4-4c1f-9691-aefaf2bd8b68
+		summarizeBy: none
+		sourceColumn: hour_of_day
+
+		annotation SummarizationSetBy = User
+
+	column area_pm25_median
+		dataType: double
+		formatString: 0.0
+		lineageTag: 5af23ece-3709-481e-a365-40800b70eab7
+		summarizeBy: none
+		sourceColumn: area_pm25_median
+
+		annotation SummarizationSetBy = User
+
+	column area_n_sensors
+		dataType: int64
+		lineageTag: 9998a7c3-090d-49f9-af05-fab15c4395b9
+		summarizeBy: none
+		sourceColumn: area_n_sensors
+
+		annotation SummarizationSetBy = User
+
+	column wind_speed_10m
+		dataType: double
+		formatString: 0.0
+		lineageTag: 8f344a44-e6b5-4fa6-8e27-6929ea9f1a3f
+		summarizeBy: none
+		sourceColumn: wind_speed_10m
+
+		annotation SummarizationSetBy = User
+
+	column precipitation
+		dataType: double
+		formatString: 0.0
+		lineageTag: 915c0c1e-7366-4a9d-b7c5-bb563b6adbd8
+		summarizeBy: none
+		sourceColumn: precipitation
+
+		annotation SummarizationSetBy = User
+
+	column relative_humidity_2m
+		dataType: double
+		formatString: 0
+		lineageTag: 806235d4-8a10-4904-92eb-9d6b37498a26
+		summarizeBy: none
+		sourceColumn: relative_humidity_2m
+
+		annotation SummarizationSetBy = User
+
+	column temperature_2m
+		dataType: double
+		formatString: 0.0
+		lineageTag: 1d7d7dfe-24d0-413d-9b09-c13f42586444
+		summarizeBy: none
+		sourceColumn: temperature_2m
+
+		annotation SummarizationSetBy = User
+
+	column zone_pm25_moyenne_jour
+		dataType: double
+		formatString: 0.0
+		lineageTag: 9066390c-c992-42a3-ad2d-8046114c2b36
+		summarizeBy: none
+		sourceColumn: zone_pm25_moyenne_jour
+
+		annotation SummarizationSetBy = User
+
+	column jour_episode
+		dataType: int64
+		lineageTag: 4b300029-d792-46ed-a364-967dd4a96735
+		summarizeBy: none
+		sourceColumn: jour_episode
+
+		annotation SummarizationSetBy = User
+
+	column repere_episode
+		dataType: double
+		formatString: 0
+		lineageTag: 5531ea70-7263-4dc3-a094-72908f060b9f
+		summarizeBy: none
+		sourceColumn: repere_episode
+
+		annotation SummarizationSetBy = User
+
+	partition FactZoneHeure = m
+		mode: import
+		source =
+				// Auteur : Ahmed Ben Arfa
+				// fact_zone_heure.csv du dossier d'export (paramètre DossierExport), typé avec les paramètres régionaux en-US
+				// (point décimal) ; une case vide reste vide (null), jamais zéro.
+				let
+				    Source = LireCsv("fact_zone_heure.csv"),
+				    Types = Table.TransformColumnTypes(Source, {{"hour_utc", type datetime}, {"date", type date}, {"hour_of_day", Int64.Type}, {"area_pm25_median", type number}, {"area_n_sensors", Int64.Type}, {"wind_speed_10m", type number}, {"precipitation", type number}, {"relative_humidity_2m", type number}, {"temperature_2m", type number}, {"zone_pm25_moyenne_jour", type number}, {"jour_episode", Int64.Type}, {"repere_episode", type number}}, "en-US"),
+				    Vides = Types
+				in
+				    Vides
+
+	annotation PBI_ResultType = Table
+

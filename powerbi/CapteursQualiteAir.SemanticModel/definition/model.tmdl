@@ -1,0 +1,25 @@
+model Model
+	culture: fr-FR
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: fr-FR
+	valueFilterBehavior: independent
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_ProTooling = ["DevMode"]
+
+annotation PBI_QueryOrder = ["DossierExport", "LireCsv", "FactObservations", "FactZoneHeure", "DimDate", "DimHeure", "DimCapteur", "ComparaisonMethodes", "FactObservationsDirect"]
+
+ref table FactObservations
+ref table FactZoneHeure
+ref table DimDate
+ref table DimHeure
+ref table DimCapteur
+ref table ComparaisonMethodes
+ref table FactObservationsDirect
+ref table Mesures
+ref table 'Seuil capteur à vérifier'
+

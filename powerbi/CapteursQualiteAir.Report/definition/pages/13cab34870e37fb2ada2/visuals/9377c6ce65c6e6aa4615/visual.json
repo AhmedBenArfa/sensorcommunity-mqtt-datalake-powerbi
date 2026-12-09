@@ -1,0 +1,95 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "9377c6ce65c6e6aa4615",
+  "position": {
+    "x": 24,
+    "y": 80,
+    "z": 3,
+    "height": 96,
+    "width": 1232,
+    "tabOrder": 3
+  },
+  "visual": {
+    "visualType": "cardVisual",
+    "query": {
+      "queryState": {
+        "Data": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Mesures"
+                    }
+                  },
+                  "Property": "Emplacements suivis"
+                }
+              },
+              "queryRef": "Mesures.Emplacements suivis",
+              "nativeQueryRef": "Emplacements suivis"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Mesures"
+                    }
+                  },
+                  "Property": "Taux de disponibilité"
+                }
+              },
+              "queryRef": "Mesures.Taux de disponibilité",
+              "nativeQueryRef": "Taux de disponibilité"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Mesures"
+                    }
+                  },
+                  "Property": "Heures silencieuses"
+                }
+              },
+              "queryRef": "Mesures.Heures silencieuses",
+              "nativeQueryRef": "Heures silencieuses"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Mesures"
+                    }
+                  },
+                  "Property": "Capteurs silencieux"
+                }
+              },
+              "queryRef": "Mesures.Capteurs silencieux",
+              "nativeQueryRef": "Capteurs silencieux"
+            }
+          ]
+        }
+      }
+    },
+    "objects": {
+      "value": [
+        {
+          "properties": {
+            "labelDisplayUnits": {
+              "expr": {
+                "Literal": {
+                  "Value": "1D"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

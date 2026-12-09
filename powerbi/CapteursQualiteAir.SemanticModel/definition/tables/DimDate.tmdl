@@ -1,0 +1,99 @@
+/// Calendrier de la période (jours UTC), table de dates du modèle
+table DimDate
+	lineageTag: 6ea5b3c2-aa50-42dd-a3ba-da425c042fd5
+	dataCategory: Time
+
+	column date
+		dataType: dateTime
+		isKey
+		formatString: Short Date
+		lineageTag: 403971aa-d823-4017-9d4b-6e5435eafe33
+		summarizeBy: none
+		sourceColumn: date
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column annee
+		dataType: int64
+		formatString: 0
+		lineageTag: ad51437e-04ad-4ee7-a37f-57e959889aa9
+		summarizeBy: none
+		sourceColumn: annee
+
+		annotation SummarizationSetBy = User
+
+	column mois
+		dataType: int64
+		lineageTag: 5c91d398-8be1-4c60-92bf-8cd08991e6c2
+		summarizeBy: none
+		sourceColumn: mois
+
+		annotation SummarizationSetBy = User
+
+	column nom_mois
+		dataType: string
+		lineageTag: cdfca35b-1329-4888-bb32-c1afea962356
+		summarizeBy: none
+		sourceColumn: nom_mois
+		sortByColumn: mois
+
+		annotation SummarizationSetBy = User
+
+	column annee_mois
+		dataType: string
+		lineageTag: 62180325-436d-41ee-98d8-c728bbf29917
+		summarizeBy: none
+		sourceColumn: annee_mois
+
+		annotation SummarizationSetBy = User
+
+	column jour
+		dataType: int64
+		lineageTag: da64006f-a4a4-4dbe-b1cb-5b74d8a4a4c7
+		summarizeBy: none
+		sourceColumn: jour
+
+		annotation SummarizationSetBy = User
+
+	column jour_semaine
+		dataType: int64
+		lineageTag: 5604f7f6-a84d-4d34-9bb1-06bd64b080ff
+		summarizeBy: none
+		sourceColumn: jour_semaine
+
+		annotation SummarizationSetBy = User
+
+	column nom_jour
+		dataType: string
+		lineageTag: 3ebb536f-ebba-4006-9550-794ea84900ef
+		summarizeBy: none
+		sourceColumn: nom_jour
+		sortByColumn: jour_semaine
+
+		annotation SummarizationSetBy = User
+
+	column est_weekend
+		dataType: int64
+		lineageTag: 4d2cd903-c868-4aae-af25-33030101f4eb
+		summarizeBy: none
+		sourceColumn: est_weekend
+
+		annotation SummarizationSetBy = User
+
+	partition DimDate = m
+		mode: import
+		source =
+				// Auteur : Ahmed Ben Arfa
+				// dim_date.csv du dossier d'export (paramètre DossierExport), typé avec les paramètres régionaux en-US
+				// (point décimal) ; une case vide reste vide (null), jamais zéro.
+				let
+				    Source = LireCsv("dim_date.csv"),
+				    Types = Table.TransformColumnTypes(Source, {{"date", type date}, {"annee", Int64.Type}, {"mois", Int64.Type}, {"nom_mois", type text}, {"annee_mois", type text}, {"jour", Int64.Type}, {"jour_semaine", Int64.Type}, {"nom_jour", type text}, {"est_weekend", Int64.Type}}, "en-US"),
+				    Vides = Types
+				in
+				    Vides
+
+	annotation PBI_ResultType = Table
+

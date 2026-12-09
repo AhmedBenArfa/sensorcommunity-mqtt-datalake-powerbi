@@ -1,0 +1,96 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "a808e2ef1fb819863dc7",
+  "position": {
+    "x": 24,
+    "y": 80,
+    "z": 3,
+    "height": 96,
+    "width": 940,
+    "tabOrder": 3
+  },
+  "visual": {
+    "visualType": "cardVisual",
+    "query": {
+      "queryState": {
+        "Data": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Mesures"
+                    }
+                  },
+                  "Property": "PM2,5 médian de zone"
+                }
+              },
+              "queryRef": "Mesures.PM2,5 médian de zone",
+              "nativeQueryRef": "PM2,5 médian de zone",
+              "displayName": "PM2,5 médian de zone (µg/m³)"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Mesures"
+                    }
+                  },
+                  "Property": "Jours en épisode"
+                }
+              },
+              "queryRef": "Mesures.Jours en épisode",
+              "nativeQueryRef": "Jours en épisode"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Mesures"
+                    }
+                  },
+                  "Property": "Taux d'alertes"
+                }
+              },
+              "queryRef": "Mesures.Taux d'alertes",
+              "nativeQueryRef": "Taux d'alertes"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Mesures"
+                    }
+                  },
+                  "Property": "Capteurs à vérifier"
+                }
+              },
+              "queryRef": "Mesures.Capteurs à vérifier",
+              "nativeQueryRef": "Capteurs à vérifier"
+            }
+          ]
+        }
+      }
+    },
+    "objects": {
+      "value": [
+        {
+          "properties": {
+            "labelDisplayUnits": {
+              "expr": {
+                "Literal": {
+                  "Value": "1D"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

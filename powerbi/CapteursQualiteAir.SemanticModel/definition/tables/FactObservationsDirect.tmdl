@@ -1,0 +1,215 @@
+/// Heures captées en direct par l'API, jugées avec les mêmes modèles et seuils figés (export séparé, jamais mélangé au rejeu)
+table FactObservationsDirect
+	lineageTag: bd9c694d-5013-4be6-ac44-11d2ad9e998d
+
+	column location_id
+		dataType: int64
+		lineageTag: ad2a0540-9dcd-466e-b6b9-120782172f06
+		summarizeBy: none
+		sourceColumn: location_id
+
+		annotation SummarizationSetBy = User
+
+	column hour_utc
+		dataType: dateTime
+		formatString: dd/mm/yyyy hh:nn
+		lineageTag: 8354eb16-0b24-4096-b89c-e45c75408581
+		summarizeBy: none
+		sourceColumn: hour_utc
+
+		annotation SummarizationSetBy = User
+
+	column date
+		dataType: dateTime
+		formatString: Short Date
+		lineageTag: bb0472eb-a130-4a73-b590-357f23388f24
+		summarizeBy: none
+		sourceColumn: date
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column hour_of_day
+		dataType: int64
+		lineageTag: e5b43072-0794-441b-b8fd-3aca1f526ea1
+		summarizeBy: none
+		sourceColumn: hour_of_day
+
+		annotation SummarizationSetBy = User
+
+	column pm25_median
+		dataType: double
+		formatString: 0.0
+		lineageTag: d158838d-6bad-4f64-8898-eeb8f2d30f9e
+		summarizeBy: none
+		sourceColumn: pm25_median
+
+		annotation SummarizationSetBy = User
+
+	column pm10_median
+		dataType: double
+		formatString: 0.0
+		lineageTag: 3ee43b6a-9c92-45f7-8c9e-8c4e25e348b4
+		summarizeBy: none
+		sourceColumn: pm10_median
+
+		annotation SummarizationSetBy = User
+
+	column humidity_median
+		dataType: double
+		formatString: 0
+		lineageTag: 1f36af1e-32e7-474e-9139-d3c2bcd4d777
+		summarizeBy: none
+		sourceColumn: humidity_median
+
+		annotation SummarizationSetBy = User
+
+	column temperature_median
+		dataType: double
+		formatString: 0.0
+		lineageTag: f2ba30d7-2906-4156-851b-85755585a1fe
+		summarizeBy: none
+		sourceColumn: temperature_median
+
+		annotation SummarizationSetBy = User
+
+	column n_readings
+		dataType: int64
+		lineageTag: ea7e063a-2c1f-436b-8ce5-ca7672dfb047
+		summarizeBy: none
+		sourceColumn: n_readings
+
+		annotation SummarizationSetBy = User
+
+	column completeness
+		dataType: double
+		formatString: 0%
+		lineageTag: 7513a2d9-7c4e-4cb2-ae49-6fa30f552c7b
+		summarizeBy: none
+		sourceColumn: completeness
+
+		annotation SummarizationSetBy = User
+
+	column is_available
+		dataType: int64
+		lineageTag: 60642162-905d-48ad-b916-108e2a1bdd90
+		summarizeBy: none
+		sourceColumn: is_available
+
+		annotation SummarizationSetBy = User
+
+	column flag_humidite_elevee
+		dataType: int64
+		lineageTag: f0ec72dd-0034-4766-a1a8-cf4740f25832
+		summarizeBy: none
+		sourceColumn: flag_humidite_elevee
+
+		annotation SummarizationSetBy = User
+
+	column flag_climat_absent
+		dataType: int64
+		lineageTag: 8c0358af-1c3c-4bae-9833-32229424f82d
+		summarizeBy: none
+		sourceColumn: flag_climat_absent
+
+		annotation SummarizationSetBy = User
+
+	column flag_releves_incomplets
+		dataType: int64
+		lineageTag: e95c0482-a04c-4e26-a0fd-156dac814836
+		summarizeBy: none
+		sourceColumn: flag_releves_incomplets
+
+		annotation SummarizationSetBy = User
+
+	column quality_status
+		dataType: string
+		lineageTag: dd10c229-85e7-4d53-bf0e-e2fa06b91d65
+		summarizeBy: none
+		sourceColumn: quality_status
+
+		annotation SummarizationSetBy = User
+
+	column quality_reason
+		dataType: string
+		lineageTag: a50bbb44-81ff-4194-b9df-d3f2ba0960f7
+		summarizeBy: none
+		sourceColumn: quality_reason
+
+		annotation SummarizationSetBy = User
+
+	column evaluated
+		dataType: int64
+		lineageTag: f5524886-f9a9-4bba-9a11-5f58864d9443
+		summarizeBy: none
+		sourceColumn: evaluated
+
+		annotation SummarizationSetBy = User
+
+	column model_name
+		dataType: string
+		lineageTag: f66769ef-db67-45d9-8a35-3c0189950a45
+		summarizeBy: none
+		sourceColumn: model_name
+
+		annotation SummarizationSetBy = User
+
+	column model_version
+		dataType: string
+		lineageTag: 009acb5f-5be3-4227-abec-04dae855862e
+		summarizeBy: none
+		sourceColumn: model_version
+
+		annotation SummarizationSetBy = User
+
+	column score
+		dataType: double
+		formatString: 0.000
+		lineageTag: db51dceb-03ca-4626-8418-c07f31f28050
+		summarizeBy: none
+		sourceColumn: score
+
+		annotation SummarizationSetBy = User
+
+	column threshold
+		dataType: double
+		formatString: 0.000
+		lineageTag: dc2acb7b-bc27-4b47-9415-065c0fefcce5
+		summarizeBy: none
+		sourceColumn: threshold
+
+		annotation SummarizationSetBy = User
+
+	column decision
+		dataType: string
+		lineageTag: 55db8b35-66a4-4ad9-a530-dbc330e48f59
+		summarizeBy: none
+		sourceColumn: decision
+
+		annotation SummarizationSetBy = User
+
+	column decision_libelle
+		dataType: string
+		lineageTag: 64800f97-466a-4acd-b9f7-99988d5e412f
+		summarizeBy: none
+		sourceColumn: decision_libelle
+
+		annotation SummarizationSetBy = User
+
+	partition FactObservationsDirect = m
+		mode: import
+		source =
+				// Auteur : Ahmed Ben Arfa
+				// fact_observations_direct.csv du dossier d'export (paramètre DossierExport), typé avec les paramètres régionaux en-US
+				// (point décimal) ; une case vide reste vide (null), jamais zéro.
+				let
+				    Source = LireCsv("fact_observations_direct.csv"),
+				    Types = Table.TransformColumnTypes(Source, {{"location_id", Int64.Type}, {"hour_utc", type datetime}, {"date", type date}, {"hour_of_day", Int64.Type}, {"pm25_median", type number}, {"pm10_median", type number}, {"humidity_median", type number}, {"temperature_median", type number}, {"n_readings", Int64.Type}, {"completeness", type number}, {"is_available", Int64.Type}, {"flag_humidite_elevee", Int64.Type}, {"flag_climat_absent", Int64.Type}, {"flag_releves_incomplets", Int64.Type}, {"quality_status", type text}, {"quality_reason", type text}, {"evaluated", Int64.Type}, {"model_name", type text}, {"model_version", type text}, {"score", type number}, {"threshold", type number}, {"decision", type text}}, "en-US"),
+				    Vides = Table.ReplaceValue(Types, "", null, Replacer.ReplaceValue, {"quality_reason", "decision"}),
+				    Libelles = Table.AddColumn(Vides, "decision_libelle", each if [decision] = "signalee" then "Signalée" else if [decision] = "non_signalee" then "Non signalée" else "Non évaluée", type text)
+				in
+				    Libelles
+
+	annotation PBI_ResultType = Table
+

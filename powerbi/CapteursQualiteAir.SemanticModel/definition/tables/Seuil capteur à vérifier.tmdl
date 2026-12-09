@@ -1,0 +1,27 @@
+/// Paramètre de simulation : seuil du taux d'alertes au-delà duquel un emplacement est « à vérifier » (curseur)
+table 'Seuil capteur à vérifier'
+	lineageTag: 708331e9-ee48-400a-9a37-1206d0e3930c
+
+	/// Valeur choisie avec le curseur ; 10% si rien n'est choisi
+	measure 'Seuil choisi' = SELECTEDVALUE ( 'Seuil capteur à vérifier'[Seuil], 0.1 )
+		formatString: 0%
+		lineageTag: dadf52b7-0a19-4258-8c48-9daf526d0b5c
+
+	column Seuil
+		dataType: double
+		formatString: 0%
+		lineageTag: 75173824-1e56-42fb-ab71-1753ee0aaccc
+		summarizeBy: none
+		sourceColumn: [Value]
+
+		extendedProperty ParameterMetadata =
+				{
+				  "version": 0
+				}
+
+		annotation SummarizationSetBy = User
+
+	partition 'Seuil capteur à vérifier' = calculated
+		mode: import
+		source = GENERATESERIES ( 0.01, 0.50, 0.01 )
+

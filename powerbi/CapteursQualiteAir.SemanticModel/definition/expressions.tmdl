@@ -1,0 +1,24 @@
+/// Dossier des CSV d'export (12_export_gold.py). Essai de décembre 2025 pour l'instant ; passer à
+/// D:\Projet\SensorCommunity datalake\datalake\gold\export une fois les 12 mois exportés, puis Actualiser
+expression DossierExport = "D:\Projet\SensorCommunity datalake\work\essai_mois\datalake\gold\export" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
+	lineageTag: e663b1e4-b82b-4827-9a1f-2a9aa637acd5
+
+	annotation PBI_ResultType = Text
+
+/// Fonction : lit un CSV du dossier d'export (UTF-8, virgule) et promeut les en-têtes
+expression LireCsv =
+		// Auteur : Ahmed Ben Arfa
+		// Un seul endroit dépend du disque : le paramètre DossierExport.
+		(fichier as text) as table =>
+		let
+		    Source = Csv.Document(
+		        File.Contents(DossierExport & "\" & fichier),
+		        [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]
+		    ),
+		    EnTetes = Table.PromoteHeaders(Source, [PromoteAllScalars = true])
+		in
+		    EnTetes
+	lineageTag: fcf9124b-436f-418d-bf37-4029e2b43938
+
+	annotation PBI_ResultType = Function
+

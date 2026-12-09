@@ -1,0 +1,95 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "f786a1473cab36f2fc3d",
+  "position": {
+    "x": 24,
+    "y": 80,
+    "z": 2,
+    "height": 96,
+    "width": 1232,
+    "tabOrder": 2
+  },
+  "visual": {
+    "visualType": "cardVisual",
+    "query": {
+      "queryState": {
+        "Data": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Mesures"
+                    }
+                  },
+                  "Property": "Dernière heure reçue (UTC)"
+                }
+              },
+              "queryRef": "Mesures.Dernière heure reçue (UTC)",
+              "nativeQueryRef": "Dernière heure reçue (UTC)"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Mesures"
+                    }
+                  },
+                  "Property": "Heures reçues en direct"
+                }
+              },
+              "queryRef": "Mesures.Heures reçues en direct",
+              "nativeQueryRef": "Heures reçues en direct"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Mesures"
+                    }
+                  },
+                  "Property": "Taux de disponibilité (direct)"
+                }
+              },
+              "queryRef": "Mesures.Taux de disponibilité (direct)",
+              "nativeQueryRef": "Taux de disponibilité (direct)"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Mesures"
+                    }
+                  },
+                  "Property": "Taux d'alertes (direct)"
+                }
+              },
+              "queryRef": "Mesures.Taux d'alertes (direct)",
+              "nativeQueryRef": "Taux d'alertes (direct)"
+            }
+          ]
+        }
+      }
+    },
+    "objects": {
+      "value": [
+        {
+          "properties": {
+            "labelDisplayUnits": {
+              "expr": {
+                "Literal": {
+                  "Value": "1D"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

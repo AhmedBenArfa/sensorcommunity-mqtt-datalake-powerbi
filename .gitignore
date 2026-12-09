@@ -25,3 +25,9 @@ Feuille de route*.pdf
 # Fichiers temporaires Office et Power BI
 ~$*
 *.tmp
+
+# Power BI : réglages locaux (signature liée au poste), cache des données (reconstruit par Actualiser)
+# et fichier .pbix enregistré en fin de projet
+powerbi/**/.pbi/localSettings.json
+powerbi/**/.pbi/cache.abf
+powerbi/*.pbix

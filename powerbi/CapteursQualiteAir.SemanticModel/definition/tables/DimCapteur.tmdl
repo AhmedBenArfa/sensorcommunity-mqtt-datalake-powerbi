@@ -1,0 +1,89 @@
+/// Les emplacements du registre figé : capteurs de particules et de climat, position
+table DimCapteur
+	lineageTag: 835dd809-e2da-48c5-ba3f-efb199002849
+
+	column location_id
+		dataType: int64
+		isKey
+		lineageTag: 541dcfcc-8378-47b8-943b-1fb71f75882a
+		summarizeBy: none
+		sourceColumn: location_id
+
+		annotation SummarizationSetBy = User
+
+	column pm_sensor_id
+		dataType: int64
+		lineageTag: 89562fac-a73f-4558-b652-be73b29f66fc
+		summarizeBy: none
+		sourceColumn: pm_sensor_id
+
+		annotation SummarizationSetBy = User
+
+	column pm_type
+		dataType: string
+		lineageTag: 3e7dd79a-38d1-41cb-b2ac-5b9ad623b0e9
+		summarizeBy: none
+		sourceColumn: pm_type
+
+		annotation SummarizationSetBy = User
+
+	column climate_sensor_id
+		dataType: int64
+		lineageTag: df6b03c2-4b0a-4b5e-9808-7efafb83af34
+		summarizeBy: none
+		sourceColumn: climate_sensor_id
+
+		annotation SummarizationSetBy = User
+
+	column climate_type
+		dataType: string
+		lineageTag: de909ce9-7805-4144-8059-d0d2d674ea14
+		summarizeBy: none
+		sourceColumn: climate_type
+
+		annotation SummarizationSetBy = User
+
+	column lat
+		dataType: double
+		formatString: 0.000
+		lineageTag: 8a666247-b787-4c09-b106-9f31474b8d74
+		dataCategory: Latitude
+		summarizeBy: none
+		sourceColumn: lat
+
+		annotation SummarizationSetBy = User
+
+	column lon
+		dataType: double
+		formatString: 0.000
+		lineageTag: 78fdda52-83fd-424a-8e62-f37a79745d1b
+		dataCategory: Longitude
+		summarizeBy: none
+		sourceColumn: lon
+
+		annotation SummarizationSetBy = User
+
+	column emplacement
+		dataType: string
+		lineageTag: 1e9572bb-89df-4e61-aa5b-cedddd1c7346
+		summarizeBy: none
+		sourceColumn: emplacement
+
+		annotation SummarizationSetBy = User
+
+	partition DimCapteur = m
+		mode: import
+		source =
+				// Auteur : Ahmed Ben Arfa
+				// dim_capteur.csv du dossier d'export (paramètre DossierExport), typé avec les paramètres régionaux en-US
+				// (point décimal) ; une case vide reste vide (null), jamais zéro.
+				let
+				    Source = LireCsv("dim_capteur.csv"),
+				    Types = Table.TransformColumnTypes(Source, {{"location_id", Int64.Type}, {"pm_sensor_id", Int64.Type}, {"pm_type", type text}, {"climate_sensor_id", Int64.Type}, {"climate_type", type text}, {"lat", type number}, {"lon", type number}}, "en-US"),
+				    Vides = Types,
+				    Libelles = Table.AddColumn(Vides, "emplacement", each "Emplacement " & Text.From([location_id]), type text)
+				in
+				    Libelles
+
+	annotation PBI_ResultType = Table
+

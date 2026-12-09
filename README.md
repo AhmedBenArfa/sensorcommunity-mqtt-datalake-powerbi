@@ -242,6 +242,9 @@ Tous les scripts lisent `config/config.json`.
 .\env\Scripts\python.exe scripts\12_export_gold.py --config config\config.json --run-id <run_id>
 .\env\Scripts\python.exe scripts\run_checks.py --config config\config.json
 
+# Rapport : ouvrir powerbi\CapteursQualiteAir.pbip dans Power BI Desktop, puis Actualiser
+# (dossier lu : paramètre DossierExport, Transformer les données > Gérer les paramètres)
+
 # Réconciliation d'un jour complet du direct avec l'archive (publiée le lendemain vers 8 h UTC)
 .\env\Scripts\python.exe scripts\02_download_archive.py --config config\config.json --dates <jour> --hors-periode
 .\env\Scripts\python.exe scripts\15_measure_pipeline.py --config config\config.json --reconcilier <run_id_direct> --jour <jour>
@@ -324,7 +327,8 @@ Documentation PDF (une fiche par étape + dossier complet dans `docs/pdf/`) :
 | 3 | `12_export_gold.py` : exports en étoile pour Power BI, 9 contrôles, idempotent (essai validé sur décembre 2025) | 🔶 |
 | 3 | `13_inject_alterations.py`, rejeu injecté, `14_evaluate.py` : altérations retrouvées, charge, accord, concentration, cas à examiner (essai validé sur décembre 2025) | 🔶 |
 | 3 | `run_checks.py` : contrôles transverses et valeurs de référence des mesures Power BI (14 OK sur l'essai, échec vérifié sur une erreur volontaire) | ✅ |
-| 4 | Power BI, échantillons, README final | ⬜ |
+| 4 | Rapport Power BI `powerbi/CapteursQualiteAir.pbip` : thème, fond signé, modèle en étoile, 43 mesures documentées (`docs/mesures_dax.md`), 3 pages ; ouvert et vérifié sur décembre 2025 (cartes identiques aux valeurs de référence) | 🔶 |
+| 4 | Rapport sur les 12 mois, recommandations, échantillons, README final | ⬜ |
 
 ### Décisions en attente
 
