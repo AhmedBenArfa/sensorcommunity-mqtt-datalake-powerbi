@@ -36,67 +36,27 @@ from pathlib import Path
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import lake_io, quality  # noqa: E402
+from common import lake_io  # noqa: E402
+from common.exports import (  # noqa: E402
+    CSV_FLOAT_FORMAT, DIRECT_FACT_FILE, FACT_COLUMNS, MAIN_FACT_FILE, METHODS,
+    add_time_columns, csv_ready, decision_text, observations,
+)
 from common.config import load_config  # noqa: E402
 
 LOGGER = logging.getLogger("export_gold")
 
 REGISTRY_FILE = "sensors_registry.csv"
 WEATHER_FILE = "weather_zone_hour.parquet"
-CSV_TIME_FORMAT = "%Y-%m-%d %H:%M:%S"
-# 6 chiffres significatifs : retire les queues de calcul flottant (46.635000000000005)
-CSV_FLOAT_FORMAT = "%.6g"
-METHODS = {"regle_statistique": "stat", "isolation_forest": "iforest"}
-FLAG_NAMES = [quality.FLAG_HUMIDITY, quality.FLAG_NO_CLIMATE, quality.FLAG_INCOMPLETE]
 WEATHER_COLUMNS = ["wind_speed_10m", "precipitation", "relative_humidity_2m", "temperature_2m"]
 MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre",
           "octobre", "novembre", "décembre"]
 DAYS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
-FACT_COLUMNS = [
-    "location_id", "hour_utc", "date", "hour_of_day", "pm25_median", "pm10_median", "humidity_median",
-    "temperature_median", "n_readings", "completeness", "is_available",
-    *[f"flag_{name}" for name in FLAG_NAMES], "quality_status", "quality_reason", "evaluated",
-    "model_name", "model_version", "score", "threshold", "decision",
-]
 
 
 def check(checks, name, passed, **details):
     """Enregistre un contrôle et l'affiche."""
     checks[name] = {"ok": bool(passed), **details}
     LOGGER.info("Contrôle %-38s %s %s", name, "OK" if passed else "ÉCHEC", details or "")
-
-
-def add_time_columns(frame):
-    """Ajoute `date` (AAAA-MM-JJ) et `hour_of_day` (0-23, UTC) à partir de `hour_utc`."""
-    frame["date"] = frame["hour_utc"].dt.strftime("%Y-%m-%d")
-    frame["hour_of_day"] = frame["hour_utc"].dt.hour.astype("int64")
-    return frame
-
-
-def decision_text(flags):
-    """Décision en texte : `signalee`, `non_signalee`, ou vide si l'heure n'est pas évaluée."""
-    text = flags.map({True: "signalee", False: "non_signalee"})
-    return text.where(flags.notna(), None)
-
-
-def observations(gold, model_name):
-    """Table de faits des observations, jugées par une méthode.
-
-    Entrée : lignes Gold, nom de la méthode (`regle_statistique` ou `isolation_forest`).
-    Sortie : DataFrame aux colonnes `FACT_COLUMNS`.
-    Règle : les drapeaux deviennent des colonnes 0/1 (filtrables dans Power BI) ; la
-    médiane de zone n'y figure pas (elle se lit dans fact_zone_heure).
-    """
-    suffix = METHODS[model_name]
-    facts = add_time_columns(gold.copy())
-    for name in FLAG_NAMES:
-        facts[f"flag_{name}"] = facts["flags"].str.split("|").apply(lambda parts, n=name: int(n in parts))
-    facts["evaluated"] = facts["evaluated"].astype("int64")
-    facts["model_name"] = model_name
-    facts["score"] = facts[f"score_{suffix}"]
-    facts["threshold"] = facts[f"threshold_{suffix}"]
-    facts["decision"] = decision_text(facts[f"flag_{suffix}"])
-    return facts[FACT_COLUMNS].sort_values(["hour_utc", "location_id"]).reset_index(drop=True)
 
 
 def method_comparison(gold):
@@ -165,10 +125,7 @@ def write_csv(frame, path):
     Règle : fichier temporaire puis renommage, pour qu'une coupure ne laisse jamais un
     export à moitié écrit.
     """
-    out = frame.copy()
-    for column in out.columns:
-        if pd.api.types.is_datetime64_any_dtype(out[column]):
-            out[column] = out[column].dt.strftime(CSV_TIME_FORMAT)
+    out = csv_ready(frame)
     temporary = path.with_suffix(".tmp")
     out.to_csv(temporary, index=False, encoding="utf-8", na_rep="", float_format=CSV_FLOAT_FORMAT)
     temporary.replace(path)
@@ -238,10 +195,10 @@ def main():
 
     export_dir = lake_root / "gold" / "export"
     export_dir.mkdir(parents=True, exist_ok=True)
-    for frame, name in [(facts, "fact_observations"), (zone, "fact_zone_heure"), (comparison, "comparaison_methodes"),
-                        (direct, "fact_observations_direct"), (dates, "dim_date"), (hours, "dim_heure"),
-                        (sensors, "dim_capteur")]:
-        write_csv(frame, export_dir / f"{name}.csv")
+    for frame, name in [(facts, MAIN_FACT_FILE), (zone, "fact_zone_heure.csv"),
+                        (comparison, "comparaison_methodes.csv"), (direct, DIRECT_FACT_FILE),
+                        (dates, "dim_date.csv"), (hours, "dim_heure.csv"), (sensors, "dim_capteur.csv")]:
+        write_csv(frame, export_dir / name)
     summary = {"run_id": run_id, "model_name": model_name, "model_version": str(gold["model_version"].iloc[0]),
                "lignes_observations": len(facts), "heures": n_hours, "lignes_direct": len(direct),
                "heures_evaluees": int(facts["evaluated"].sum()),

@@ -35,6 +35,23 @@ Modèle Power BI : `FactObservations` et `FactZoneHeure` reliées à `DimDate` e
 - **Reconstruit entièrement** à chaque lancement (idempotent) ; écriture dans un fichier
   temporaire puis renommage.
 
+## Deux façons d'écrire les mêmes fichiers
+
+| Qui | Quand | Comment |
+| --- | --- | --- |
+| Subscriber (11) | À chaque lot, au fil de l'eau | **Ajoute** les nouvelles heures jugées : le direct à `fact_observations_direct.csv`, le rejeu natif retenu (`export.run_id`) à `fact_observations.csv`. Rien pour les injections ni les autres rejeux |
+| Script 12 | À la demande | **Reconstruit** tous les exports depuis Gold, à l'identique |
+
+Les deux passent par `common/exports.py` : mêmes colonnes, même format. Test isolé (trois jours
+rejoués avec 135 doublons et 3 messages invalides, plus un second rejeu) : 6 768 lignes ajoutées
+au fil de l'eau, aucun doublon, aucune ligne du second rejeu, et un contenu **identique** à
+celui reconstruit par le script 12. Rien n'est ajouté tant que le modèle retenu (point 9) n'est
+pas fixé.
+
+Dans Power BI, il suffit de cliquer sur **Actualiser** pour voir les heures arrivées depuis
+la dernière lecture. Ne pas lancer le script 12 pendant un rejeu : il réécrit les fichiers que
+le subscriber complète.
+
 ## Contrôles bloquants
 
 Clé (emplacement, heure) unique dans les observations et dans le direct ; calendrier complet

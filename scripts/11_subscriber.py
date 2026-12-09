@@ -4,7 +4,9 @@ Abonné à deux canaux :
   - `capteurs/horaire` : Bronze (tel que reçu, doublons compris) -> validation (rejets
     motivés) -> Silver (typage, variables, statut, motif, drapeaux ; une seule
     réception par event_id) -> Gold (scores et décisions des deux méthodes, seuils
-    figés, `decided_at`) ;
+    figés, `decided_at`) -> ajout des nouvelles heures aux CSV de Power BI :
+    `fact_observations_direct.csv` pour le direct, `fact_observations.csv` pour le rejeu
+    natif retenu (`export.run_id`), jugées par le modèle retenu (`detection.retained_model`) ;
   - `capteurs/brut` : relevés bruts du direct, Bronze uniquement.
 
 Fonctionne sans intervention après lancement :
@@ -37,7 +39,7 @@ import paho.mqtt.client as mqtt
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import detectors, lake_io  # noqa: E402
+from common import detectors, exports, lake_io  # noqa: E402
 from common.config import load_config  # noqa: E402
 from common.quality import (  # noqa: E402
     MESSAGE_FIELDS,
@@ -57,7 +59,7 @@ SILVER_COLUMNS = MESSAGE_FIELDS + [
     "flags", "quality_status", "quality_reason",
 ]
 COUNTER_NAMES = ["recus", "rejetes", "doublons", "ecrits_silver", "evaluables", "non_evaluees",
-                 "ecrits_gold", "signalees_stat", "signalees_iforest", "bruts"]
+                 "ecrits_gold", "signalees_stat", "signalees_iforest", "ajoutees_csv", "bruts"]
 
 
 def make_client(config, inbox):
@@ -208,11 +210,33 @@ def process_batch(messages, states, context, batch_number):
             gold = detectors.judge(silver, context["models"], datetime.now(timezone.utc))
             lake_io.write_part(state.gold_dir, gold, batch_number)
             counts += [("ecrits_gold", len(gold)), ("signalees_stat", int(gold["flag_stat"].sum())),
-                       ("signalees_iforest", int(gold["flag_iforest"].sum()))]
+                       ("signalees_iforest", int(gold["flag_iforest"].sum())),
+                       ("ajoutees_csv", append_to_export(gold, scenario, run_id, context))]
         for name, value in counts:
             state.counters[name] += value
             batch[name] += value
     return batch
+
+
+def append_to_export(gold, scenario, run_id, context):
+    """Ajoute les heures jugées au CSV de Power BI qui les concerne.
+
+    Règle : direct -> `fact_observations_direct.csv` ; natif du rejeu retenu ->
+    `fact_observations.csv` ; injecté ou autre rejeu -> aucun export (invariant 7). Rien
+    n'est ajouté tant que le modèle retenu n'est pas fixé. Le script 12 reconstruit ces
+    fichiers à l'identique à partir de Gold.
+    Sortie : nombre de lignes ajoutées.
+    """
+    model_name = context["retained_model"]
+    if model_name is None:
+        return 0
+    if scenario == "direct":
+        name = exports.DIRECT_FACT_FILE
+    elif scenario == "natif" and run_id == context["export_run_id"]:
+        name = exports.MAIN_FACT_FILE
+    else:
+        return 0
+    return exports.append_csv(exports.observations(gold, model_name), context["export_dir"] / name)
 
 
 def write_summaries(states, results_dir, session_start):
@@ -270,7 +294,12 @@ def main():
         "locations": set(registry["location_id"]),
         "config": config,
         "models": models,
+        "retained_model": config["detection"]["retained_model"],
+        "export_run_id": config["export"]["run_id"],
+        "export_dir": config["resolved_paths"]["datalake"] / "gold" / "export",
     }
+    if models and context["retained_model"] is None:
+        LOGGER.warning("Modèle retenu non fixé (detection.retained_model) : Gold écrit, CSV de Power BI non alimentés")
     batch_seconds = config["lake"]["batch_seconds"]
     inbox, states = queue.Queue(), {}
     session_start = datetime.now(timezone.utc)
