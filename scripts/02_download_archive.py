@@ -17,8 +17,10 @@ Sorties : `source/archive/AAAA-MM-JJ/…`, `quality/jours_manquants.csv`,
 
 Lancement (long : environ 15 h pour 12 mois et ~90 emplacements, à lancer dans un terminal) :
     .\\env\\Scripts\\python.exe scripts\\02_download_archive.py --config config\\config.json
-Essai sur les deux premiers jours :
-    .\\env\\Scripts\\python.exe scripts\\02_download_archive.py --config config\\config.json --max-days 2
+Essai sur quelques jours de la période :
+    .\\env\\Scripts\\python.exe scripts\\02_download_archive.py --config config\\config.json --dates 2025-12-01 2025-12-02
+Jour hors période, pour la réconciliation direct / archive (aucun bilan de période écrit) :
+    .\\env\\Scripts\\python.exe scripts\\02_download_archive.py --config config\\config.json --dates 2026-12-08 --hors-periode
 """
 
 import argparse
@@ -140,9 +142,11 @@ def download_with_patience(api, item, target, outage_pause):
 def download_all(api, files, archive_dir, absent_path, outage_pause):
     """Télécharge les fichiers manquants, en sautant ceux déjà présents ou déjà absents.
 
+    Entrée : `absent_path` = journal des absents, ou None pour ne rien mémoriser (jour
+    hors période : un fichier pas encore publié doit pouvoir être redemandé plus tard).
     Sortie : compteurs (present, telecharge, absent, deja_absent).
     """
-    known_absent = load_absents(absent_path)
+    known_absent = load_absents(absent_path) if absent_path else set()
     counts = {"present": 0, "telecharge": 0, "absent": 0, "deja_absent": 0}
     started = time.monotonic()
     calls = 0
@@ -155,7 +159,7 @@ def download_all(api, files, archive_dir, absent_path, outage_pause):
             counts[status] += 1
             if status != "present":
                 calls += 1
-            if status == "absent":
+            if status == "absent" and absent_path:
                 append_absent(absent_path, item)
         if index % PROGRESS_EVERY == 0 or index == len(files):
             elapsed = time.monotonic() - started
@@ -206,7 +210,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--config", required=True, help="Chemin de config.json")
     parser.add_argument("--dates", nargs="+", help="Limiter à ces jours de la période (essai)")
+    parser.add_argument("--hors-periode", action="store_true",
+                        help="Accepter des jours hors période (réconciliation) ; aucun bilan de période écrit")
     args = parser.parse_args()
+    if args.hors_periode and not args.dates:
+        parser.error("--hors-periode demande --dates")
     config = load_config(args.config)
     # Journal à l'écran et dans un fichier : le téléchargement dure plusieurs jours
     log_path = config["resolved_paths"]["work"] / "logs" / "02_download_archive.log"
@@ -221,9 +229,9 @@ def main():
     if args.dates:
         wanted = {date.fromisoformat(value) for value in args.dates}
         outside = wanted - set(days)
-        if outside:
+        if outside and not args.hors_periode:
             raise ValueError(f"Jours hors de la période : {sorted(str(day) for day in outside)}")
-        days = [day for day in days if day in wanted]
+        days = sorted(wanted) if args.hors_periode else [day for day in days if day in wanted]
     current_year = datetime.now(timezone.utc).year
     files = expected_files(registry, days, config["http"]["archive_base_url"], current_year)
     LOGGER.info("%d emplacements, %d jours, %d fichiers attendus", len(registry), len(days), len(files))
@@ -231,11 +239,16 @@ def main():
     absent_path = config["resolved_paths"]["work"] / ABSENT_FILE
     api = ApiClient(config)
     try:
-        counts = download_all(api, files, config["resolved_paths"]["archive"], absent_path,
+        counts = download_all(api, files, config["resolved_paths"]["archive"],
+                              None if args.hors_periode else absent_path,
                               config["http"]["outage_pause_seconds"])
     except KeyboardInterrupt:
         LOGGER.warning("Interrompu : relancer la même commande pour reprendre.")
         return 1
+    if args.hors_periode:
+        # Le bilan décrit la période du projet : un jour de réconciliation n'y entre pas
+        LOGGER.info("Jours hors période : %s", counts)
+        return 0
     report = write_report(config, registry, files, counts, absent_path)
     return 0 if report["tous_fichiers_expliques"] else 1
 

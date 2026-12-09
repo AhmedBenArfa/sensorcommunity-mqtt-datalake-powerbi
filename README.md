@@ -241,6 +241,10 @@ Tous les scripts lisent `config/config.json`.
 # Exports Power BI et contrôles
 .\env\Scripts\python.exe scripts\12_export_gold.py --config config\config.json --run-id <run_id>
 .\env\Scripts\python.exe scripts\run_checks.py --config config\config.json
+
+# Réconciliation d'un jour complet du direct avec l'archive (publiée le lendemain vers 8 h UTC)
+.\env\Scripts\python.exe scripts\02_download_archive.py --config config\config.json --dates <jour> --hors-periode
+.\env\Scripts\python.exe scripts\15_measure_pipeline.py --config config\config.json --reconcilier <run_id_direct> --jour <jour>
 ```
 
 > Cette section est tenue à jour au fil de l'écriture des scripts (voir l'état d'avancement).
@@ -313,7 +317,8 @@ Documentation PDF (une fiche par étape + dossier complet dans `docs/pdf/`) :
 | 2 | Tests parcours, doublon, message invalide, coupure, reprise à travers Mosquitto | ✅ |
 | 2 | `10_collector_live.py` : direct jusqu'à Bronze et Silver (94 lignes par heure, environ 12 min après la fin de l'heure) | ✅ |
 | 2 | `common/detectors.py`, `06_fit_stat_rule.py` (essai validé sur décembre 2025, apprentissage définitif après l'archive) | 🔶 |
-| 3 | Isolation Forest, seuils, Gold, export, collecteur en direct, évaluation | ⬜ |
+| 2 | Journée complète du direct (2026-12-08 UTC, 24 heures en Silver) ; `15_measure_pipeline.py` : réconciliation direct / archive écrite et autotestée, exécution réelle dès la publication de l'archive du jour | 🔶 |
+| 3 | Isolation Forest, seuils, Gold, export, évaluation | ⬜ |
 | 4 | Power BI, échantillons, README final | ⬜ |
 
 ### Décisions en attente

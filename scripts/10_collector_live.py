@@ -271,6 +271,20 @@ def close_hours(registry, state, client, config, run_id, now):
             state.buffer_path(quality.format_hour(old)).unlink(missing_ok=True)
 
 
+def seconds_before_first_poll(state, poll_seconds, now):
+    """Attente nécessaire avant le premier appel après un redémarrage.
+
+    Entrée : état persistant, intervalle minimal entre deux appels, instant présent.
+    Sortie : secondes à attendre (0 si le dernier appel date de plus d'un intervalle).
+    Règle : au plus un appel toutes les `poll_seconds`, redémarrage compris (respect du
+    service) ; le dernier appel connu est celui de l'état sauvegardé.
+    """
+    if not state.polls:
+        return 0.0
+    last_call = datetime.fromisoformat(state.polls[-1]["at"])
+    return max(0.0, poll_seconds - (now - last_call).total_seconds())
+
+
 def main():
     """Point d'entrée : boucle de collecte cadencée, arrêt propre sur Ctrl+C."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -301,6 +315,10 @@ def main():
     poll_seconds = config["live"]["poll_seconds"]
     cycles = 0
     try:
+        wait = seconds_before_first_poll(state, poll_seconds, datetime.now(timezone.utc))
+        if wait > 0:
+            LOGGER.info("Dernier appel il y a moins de %d s : premier appel dans %.0f s", poll_seconds, wait)
+            time.sleep(wait)
         while args.cycles is None or cycles < args.cycles:
             cycle_start = time.monotonic()
             poll_once(api, url, sensors, state, client, config, args.run_id)
