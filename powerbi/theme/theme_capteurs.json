@@ -1,0 +1,93 @@
+{
+  "name": "Capteurs qualité de l'air",
+  "dataColors": [
+    "#257DE0",
+    "#F47230",
+    "#00B894",
+    "#F2A600",
+    "#EE7FAC",
+    "#008A17",
+    "#6A4CE2",
+    "#EC4647"
+  ],
+  "foreground": "#1B2B3A",
+  "foregroundNeutralSecondary": "#5B6B7A",
+  "foregroundNeutralTertiary": "#9AA7B4",
+  "background": "#FFFFFF",
+  "backgroundLight": "#F3F6F9",
+  "backgroundNeutral": "#DCE3EA",
+  "tableAccent": "#12344D",
+  "hyperlink": "#257DE0",
+  "visitedHyperlink": "#1757AC",
+  "good": "#0AAC23",
+  "neutral": "#FBB315",
+  "bad": "#DC3C3D",
+  "minimum": "#CCE3FD",
+  "center": "#519CED",
+  "maximum": "#0E3D7E",
+  "null": "#C8D1DA",
+  "textClasses": {
+    "callout": { "fontSize": 26, "fontFace": "Segoe UI Semibold", "color": "#12344D" },
+    "title": { "fontSize": 12, "fontFace": "Segoe UI Semibold", "color": "#1B2B3A" },
+    "header": { "fontSize": 11, "fontFace": "Segoe UI Semibold", "color": "#1B2B3A" },
+    "label": { "fontSize": 10, "fontFace": "Segoe UI", "color": "#5B6B7A" }
+  },
+  "visualStyles": {
+    "page": {
+      "*": {
+        "outspace": [{ "color": { "solid": { "color": "#E6ECF2" } } }]
+      }
+    },
+    "*": {
+      "*": {
+        "background": [{ "show": true, "color": { "solid": { "color": "#FFFFFF" } }, "transparency": 0 }],
+        "border": [{ "show": true, "color": { "solid": { "color": "#DCE3EA" } }, "radius": 8 }],
+        "dropShadow": [{ "show": false }],
+        "title": [{ "show": true, "fontColor": { "solid": { "color": "#1B2B3A" } }, "fontSize": 11,
+                    "fontFamily": "Segoe UI Semibold", "alignment": "left" }],
+        "padding": [{ "top": 8, "bottom": 8, "left": 10, "right": 10 }],
+        "visualHeader": [{ "foreground": { "solid": { "color": "#5B6B7A" } },
+                           "background": { "solid": { "color": "#FFFFFF" } } }]
+      }
+    },
+    "card": {
+      "*": {
+        "labels": [{ "color": { "solid": { "color": "#12344D" } }, "fontSize": 26, "fontFamily": "Segoe UI Semibold" }],
+        "categoryLabels": [{ "color": { "solid": { "color": "#5B6B7A" } }, "fontSize": 10 }]
+      }
+    },
+    "tableEx": {
+      "*": {
+        "columnHeaders": [{ "fontColor": { "solid": { "color": "#FFFFFF" } },
+                            "backColor": { "solid": { "color": "#12344D" } }, "fontFamily": "Segoe UI Semibold" }],
+        "values": [{ "fontColorPrimary": { "solid": { "color": "#1B2B3A" } },
+                     "backColorPrimary": { "solid": { "color": "#FFFFFF" } },
+                     "backColorSecondary": { "solid": { "color": "#F3F6F9" } } }],
+        "grid": [{ "gridHorizontalColor": { "solid": { "color": "#E6ECF2" } } }]
+      }
+    },
+    "slicer": {
+      "*": {
+        "background": [{ "show": true, "color": { "solid": { "color": "#FFFFFF" } }, "transparency": 0 }]
+      }
+    },
+    "textbox": {
+      "*": {
+        "background": [{ "show": false }],
+        "border": [{ "show": false }]
+      }
+    },
+    "image": {
+      "*": {
+        "background": [{ "show": false }],
+        "border": [{ "show": false }]
+      }
+    },
+    "shape": {
+      "*": {
+        "background": [{ "show": false }],
+        "border": [{ "show": false }]
+      }
+    }
+  }
+}
