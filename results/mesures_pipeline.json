@@ -1,0 +1,21 @@
+{
+  "direct": {
+    "direct_essai_1": {
+      "mesure_le": "2026-12-09T18:38:11+00:00",
+      "attente_volontaire_apres_l_heure_s": 600,
+      "heures_publiees": 34,
+      "premiere_heure_utc": "2026-12-07 23:00:00+00:00",
+      "derniere_heure_utc": "2026-12-09 17:00:00+00:00",
+      "lignes_par_heure": [
+        94
+      ],
+      "delai_fin_heure_vers_silver_s": {
+        "n": 3196,
+        "mediane": 709.575,
+        "p95": 787.206,
+        "max": 791.49
+      },
+      "delai_fin_heure_vers_gold_s": "Gold du direct pas encore produit"
+    }
+  }
+}

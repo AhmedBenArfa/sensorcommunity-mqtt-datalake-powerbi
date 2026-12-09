@@ -1,6 +1,19 @@
-"""Mesures du pipeline : réconciliation du direct avec l'archive d'un jour complet.
+"""Mesures du pipeline : rejeu (latence, débit, bilan), direct (délai), réconciliation avec l'archive.
 
-Question : le direct capte-t-il bien les relevés que l'archive publiera le lendemain, et
+Trois modes, chacun met à jour sa propre section de résultats :
+
+  --rejeu RUN_ID [--scenario natif]  latence = decided_at - published_at (médiane, 95e centile,
+                                     maximum), transport MQTT = received_at - published_at, débit de
+                                     publication et de décision, bilan Bronze / rejets / Silver / Gold ;
+  --direct RUN_ID                    délai entre la fin de l'heure et received_at (Silver) puis
+                                     decided_at (Gold, s'il existe) ; heures publiées / attendues ;
+  --reconcilier RUN_ID --jour J      réconciliation d'un jour complet du direct avec l'archive.
+
+Sorties : `results/mesures_pipeline.json` (sections `rejeu` et `direct`, une entrée par run_id),
+`results/reconciliation_direct_archive.json`.
+
+Réconciliation : le direct capte-t-il bien les relevés que l'archive publiera le lendemain, et
+
 l'heure qu'il en tire est-elle celle que l'archive donnerait ?
 
   1. relevés bruts du direct (Bronze `brut`, un `run_id`), capteurs du registre, jour UTC
@@ -14,14 +27,13 @@ l'heure qu'il en tire est-elle celle que l'archive donnerait ?
      à l'agrégat horaire de l'archive, calculé avec la fonction commune (invariant 13).
 
 Lecture seule de Bronze et de Silver : rien n'est écrit dans le Data Lake.
-Les mesures de latence du rejeu et de délai du direct jusqu'à Gold s'ajouteront ici avec Gold.
-
-Sortie : `results/reconciliation_direct_archive.json`.
 
 Prérequis : l'archive du jour est publiée le lendemain vers 8 h UTC, puis téléchargée par :
     .\\env\\Scripts\\python.exe scripts\\02_download_archive.py --config config\\config.json --dates 2026-12-08 --hors-periode
 Lancement :
     .\\env\\Scripts\\python.exe scripts\\15_measure_pipeline.py --config config\\config.json --reconcilier direct_essai_1 --jour 2026-12-08
+    .\\env\\Scripts\\python.exe scripts\\15_measure_pipeline.py --config config\\config.json --rejeu natif_v1
+    .\\env\\Scripts\\python.exe scripts\\15_measure_pipeline.py --config config\\config.json --direct direct_essai_1
 """
 
 import argparse
@@ -46,6 +58,8 @@ LOGGER = logging.getLogger("measure_pipeline")
 
 REGISTRY_FILE = "sensors_registry.csv"
 RESULT_FILE = "reconciliation_direct_archive.json"
+MEASURES_FILE = "mesures_pipeline.json"
+QUANTILES = {"mediane": 0.5, "p95": 0.95}
 # Hypothèses de fuseau de l'archive, en heures ajoutées à son horodatage pour obtenir l'UTC
 OFFSET_HOURS = [-2, -1, 0, 1, 2]
 VALUE_TOLERANCE = 1e-9
@@ -229,15 +243,132 @@ def reconcile(config, registry, run_id, day):
     }, sensors
 
 
+def seconds_summary(delays):
+    """Résumé d'une série de durées en secondes : effectif, médiane, 95e centile, maximum."""
+    delays = delays.dropna()
+    if delays.empty:
+        return {"n": 0}
+    summary = {"n": int(len(delays))}
+    summary.update({name: round(float(delays.quantile(q)), 3) for name, q in QUANTILES.items()})
+    summary["max"] = round(float(delays.max()), 3)
+    return summary
+
+
+def count_lines(path):
+    """Nombre de lignes d'un fichier JSONL (0 s'il n'existe pas)."""
+    if not path.is_file():
+        return 0
+    with path.open(encoding="utf-8") as handle:
+        return sum(1 for _ in handle)
+
+
+def replay_measures(lake_root, scenario, run_id):
+    """Latence, débit et bilan des messages d'un rejeu.
+
+    Règle : latence = decided_at - published_at (de l'émission par le publisher à la décision
+    écrite en Gold) ; transport = received_at - published_at (broker et file du subscriber).
+    """
+    gold_dir = lake_io.partition_dir(lake_root, "gold", scenario, run_id)
+    gold = lake_io.read_partition(gold_dir) if gold_dir.is_dir() else pd.DataFrame()
+    if gold.empty:
+        raise FileNotFoundError(f"Aucune ligne Gold pour {scenario}/{run_id}")
+    for column in ("published_at", "received_at", "decided_at"):
+        gold[column] = pd.to_datetime(gold[column], utc=True)
+    latency = (gold["decided_at"] - gold["published_at"]).dt.total_seconds()
+    transport = (gold["received_at"] - gold["published_at"]).dt.total_seconds()
+    publish_span = (gold["published_at"].max() - gold["published_at"].min()).total_seconds()
+    total_span = (gold["decided_at"].max() - gold["published_at"].min()).total_seconds()
+    silver = lake_io.read_partition(lake_io.partition_dir(lake_root, "silver", scenario, run_id))
+    return {
+        "mesure_le": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "scenario": scenario,
+        "messages": {
+            "bronze_recus": count_lines(lake_io.bronze_hourly_path(lake_root, scenario, run_id)),
+            "rejets": count_lines(lake_io.rejects_path(lake_root, run_id)),
+            "silver": int(len(silver)), "gold": int(len(gold)),
+            "doublons_ecartes": count_lines(lake_io.bronze_hourly_path(lake_root, scenario, run_id))
+                                - count_lines(lake_io.rejects_path(lake_root, run_id)) - int(len(silver)),
+        },
+        "latence_decision_s": seconds_summary(latency),
+        "transport_mqtt_s": seconds_summary(transport),
+        "debit_publication_msg_s": round(len(gold) / publish_span, 1) if publish_span > 0 else None,
+        "debit_bout_en_bout_msg_s": round(len(gold) / total_span, 1) if total_span > 0 else None,
+        "duree_totale_s": round(total_span, 1),
+    }
+
+
+def live_delays(config, run_id):
+    """Délai du direct entre la fin de l'heure observée et son arrivée en Silver, puis en Gold.
+
+    Règle : une heure est publiée `close_grace_minutes` après sa fin ; le délai mesuré inclut
+    donc cette attente volontaire, rappelée dans le résultat.
+    """
+    lake_root = config["resolved_paths"]["datalake"]
+    silver_dir = lake_io.partition_dir(lake_root, "silver", "direct", run_id)
+    if not silver_dir.is_dir():
+        raise FileNotFoundError(f"Aucun Silver du direct pour {run_id}")
+    silver = lake_io.read_partition(silver_dir)
+    hour_end = pd.to_datetime(silver["hour_utc"], utc=True) + pd.Timedelta(hours=1)
+    to_silver = (pd.to_datetime(silver["received_at"], utc=True) - hour_end).dt.total_seconds()
+    per_hour = silver.groupby("hour_utc").size()
+    gold_dir = lake_io.partition_dir(lake_root, "gold", "direct", run_id)
+    gold = lake_io.read_partition(gold_dir) if gold_dir.is_dir() else pd.DataFrame()
+    to_gold = None
+    if not gold.empty:
+        gold_end = pd.to_datetime(gold["hour_utc"], utc=True) + pd.Timedelta(hours=1)
+        to_gold = seconds_summary((pd.to_datetime(gold["decided_at"], utc=True) - gold_end).dt.total_seconds())
+    return {
+        "mesure_le": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "attente_volontaire_apres_l_heure_s": 60 * config["live"]["close_grace_minutes"],
+        "heures_publiees": int(per_hour.size),
+        "premiere_heure_utc": str(silver["hour_utc"].min()), "derniere_heure_utc": str(silver["hour_utc"].max()),
+        "lignes_par_heure": sorted(set(int(n) for n in per_hour)),
+        "delai_fin_heure_vers_silver_s": seconds_summary(to_silver),
+        "delai_fin_heure_vers_gold_s": to_gold if to_gold else "Gold du direct pas encore produit",
+    }
+
+
+def update_measures(results_dir, section, run_id, values):
+    """Met à jour une entrée de `mesures_pipeline.json` sans toucher aux autres (idempotent)."""
+    path = results_dir / MEASURES_FILE
+    data = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+    data.setdefault(section, {})[run_id] = values
+    results_dir.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
+    return path
+
+
 def main():
-    """Point d'entrée : réconciliation d'un jour du direct avec l'archive."""
+    """Point d'entrée : un des trois modes (rejeu, direct, réconciliation)."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--config", required=True, help="Chemin de config.json")
-    parser.add_argument("--reconcilier", required=True, metavar="RUN_ID", help="run_id de la collecte en direct")
-    parser.add_argument("--jour", required=True, help="Jour UTC complet à comparer (AAAA-MM-JJ)")
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--rejeu", metavar="RUN_ID", help="Latence, débit et bilan d'un rejeu")
+    mode.add_argument("--direct", metavar="RUN_ID", help="Délai du direct entre la fin de l'heure et la décision")
+    mode.add_argument("--reconcilier", metavar="RUN_ID", help="run_id de la collecte en direct à comparer à l'archive")
+    parser.add_argument("--scenario", default="natif", help="Scénario du rejeu (défaut : natif)")
+    parser.add_argument("--jour", help="Jour UTC complet à réconcilier (AAAA-MM-JJ)")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     config = load_config(args.config)
+    results_dir = config["resolved_paths"]["results"]
+    if args.rejeu or args.direct:
+        try:
+            if args.rejeu:
+                values = replay_measures(config["resolved_paths"]["datalake"], args.scenario, args.rejeu)
+                section, run_id = "rejeu", args.rejeu
+            else:
+                values = live_delays(config, args.direct)
+                section, run_id = "direct", args.direct
+        except FileNotFoundError as error:
+            LOGGER.error("%s", error)
+            return 1
+        for key, value in values.items():
+            LOGGER.info("%-36s %s", key, value)
+        LOGGER.info("Écrit : %s", update_measures(results_dir, section, run_id, values))
+        return 0
+    if not args.jour:
+        parser.error("--reconcilier demande --jour")
     registry = pd.read_csv(config["resolved_paths"]["registry"] / REGISTRY_FILE,
                            dtype={"location_id": "int64", "pm_sensor_id": "int64", "climate_sensor_id": "int64"})
     try:
@@ -253,7 +384,6 @@ def main():
                     summary["appariements_par_decalage_heures"])
     LOGGER.info("Fuseau de l'archive : %s", result["fuseau_archive"])
     LOGGER.info("Heures Silver / archive : %s", result["heures_silver_vs_archive"])
-    results_dir = config["resolved_paths"]["results"]
     results_dir.mkdir(parents=True, exist_ok=True)
     (results_dir / RESULT_FILE).write_text(json.dumps(result, ensure_ascii=False, indent=2, default=str),
                                            encoding="utf-8")
