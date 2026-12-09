@@ -1,0 +1,192 @@
+{
+  "cree_le": "2026-12-09T15:53:44+00:00",
+  "jour_utc": "2026-12-08",
+  "run_id_direct": "direct_essai_1",
+  "lignes_bronze_brut_lues": 160890,
+  "fuseau_archive": {
+    "decalage_qui_apparie_le_plus_heures": {
+      "particules": "0",
+      "climat": "0"
+    },
+    "conclusion": "archive en UTC"
+  },
+  "familles": {
+    "particules": {
+      "capteurs_registre": 94,
+      "fichiers_archive": 94,
+      "releves_direct": 58456,
+      "doublons_bronze_ignores": 0,
+      "releves_meme_instant_ecartes": {
+        "direct": 0,
+        "archive": 0
+      },
+      "releves_archive_fichiers": 58716,
+      "releves_archive_jour_utc": 58716,
+      "releves_communs": 58456,
+      "releves_direct_seul": 0,
+      "releves_archive_seul": 260,
+      "valeurs_identiques_sur_communs": 58456,
+      "part_archive_captee_en_direct": 0.9956,
+      "appariements_par_decalage_heures": {
+        "-2": 1547,
+        "-1": 1581,
+        "0": 58456,
+        "1": 1581,
+        "2": 1548
+      }
+    },
+    "climat": {
+      "capteurs_registre": 94,
+      "fichiers_archive": 94,
+      "releves_direct": 58414,
+      "doublons_bronze_ignores": 0,
+      "releves_meme_instant_ecartes": {
+        "direct": 0,
+        "archive": 0
+      },
+      "releves_archive_fichiers": 58671,
+      "releves_archive_jour_utc": 58671,
+      "releves_communs": 58414,
+      "releves_direct_seul": 0,
+      "releves_archive_seul": 257,
+      "valeurs_identiques_sur_communs": 58411,
+      "part_archive_captee_en_direct": 0.9956,
+      "appariements_par_decalage_heures": {
+        "-2": 1553,
+        "-1": 1574,
+        "0": 58414,
+        "1": 1574,
+        "2": 1554
+      }
+    }
+  },
+  "heures_silver_vs_archive": {
+    "heures_comparees": 2256,
+    "heures_avec_releves_archive": 2238,
+    "releves_identiques": 2022,
+    "releves_manquants_au_direct": {
+      "heures_concernees": 234,
+      "total": 260,
+      "maximum_par_heure": 4
+    },
+    "releves_en_plus_au_direct": {
+      "heures_concernees": 0,
+      "total": 0
+    },
+    "pm25_median_identique": 2086,
+    "pm25_median_ecart_max": 1.125,
+    "pm25_median_ecart_p95": 0.03500000000000014
+  },
+  "capteurs_moins_bien_captes": [
+    {
+      "famille": "particules",
+      "sensor_id": 19257,
+      "direct": 302,
+      "archive": 306,
+      "communs": 302,
+      "direct_seul": 0,
+      "archive_seul": 4,
+      "valeurs_identiques": 302,
+      "part_captee": 0.9869
+    },
+    {
+      "famille": "particules",
+      "sensor_id": 1090,
+      "direct": 402,
+      "archive": 406,
+      "communs": 402,
+      "direct_seul": 0,
+      "archive_seul": 4,
+      "valeurs_identiques": 402,
+      "part_captee": 0.9901
+    },
+    {
+      "famille": "climat",
+      "sensor_id": 1091,
+      "direct": 402,
+      "archive": 406,
+      "communs": 402,
+      "direct_seul": 0,
+      "archive_seul": 4,
+      "valeurs_identiques": 402,
+      "part_captee": 0.9901
+    },
+    {
+      "famille": "particules",
+      "sensor_id": 295,
+      "direct": 564,
+      "archive": 569,
+      "communs": 564,
+      "direct_seul": 0,
+      "archive_seul": 5,
+      "valeurs_identiques": 564,
+      "part_captee": 0.9912
+    },
+    {
+      "famille": "climat",
+      "sensor_id": 296,
+      "direct": 564,
+      "archive": 569,
+      "communs": 564,
+      "direct_seul": 0,
+      "archive_seul": 5,
+      "valeurs_identiques": 564,
+      "part_captee": 0.9912
+    },
+    {
+      "famille": "particules",
+      "sensor_id": 24631,
+      "direct": 575,
+      "archive": 580,
+      "communs": 575,
+      "direct_seul": 0,
+      "archive_seul": 5,
+      "valeurs_identiques": 575,
+      "part_captee": 0.9914
+    },
+    {
+      "famille": "climat",
+      "sensor_id": 24632,
+      "direct": 578,
+      "archive": 583,
+      "communs": 578,
+      "direct_seul": 0,
+      "archive_seul": 5,
+      "valeurs_identiques": 578,
+      "part_captee": 0.9914
+    },
+    {
+      "famille": "particules",
+      "sensor_id": 789,
+      "direct": 584,
+      "archive": 589,
+      "communs": 584,
+      "direct_seul": 0,
+      "archive_seul": 5,
+      "valeurs_identiques": 584,
+      "part_captee": 0.9915
+    },
+    {
+      "famille": "climat",
+      "sensor_id": 48752,
+      "direct": 586,
+      "archive": 591,
+      "communs": 586,
+      "direct_seul": 0,
+      "archive_seul": 5,
+      "valeurs_identiques": 586,
+      "part_captee": 0.9915
+    },
+    {
+      "famille": "climat",
+      "sensor_id": 790,
+      "direct": 586,
+      "archive": 591,
+      "communs": 586,
+      "direct_seul": 0,
+      "archive_seul": 5,
+      "valeurs_identiques": 586,
+      "part_captee": 0.9915
+    }
+  ]
+}

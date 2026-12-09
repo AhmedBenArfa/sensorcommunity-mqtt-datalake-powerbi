@@ -78,9 +78,10 @@ Six fichiers de deux emplacements de Stuttgart (65 et 68), le 2026-12-06 et le 2
 
 - **API en direct : UTC, vérifié.** Un appel fait à 21 h 49, heure de Paris (UTC+1), renvoie
   des relevés horodatés `20:44` à `20:49`.
-- **Archive : à confirmer.** L'horodatage n'indique pas de fuseau. Contrôle prévu : comparer,
-  pour un même capteur et un même jour, les relevés captés en direct à ceux de l'archive du
-  lendemain. Les horodatages doivent coïncider si l'archive est aussi en UTC.
+- **Archive : UTC, vérifié le 2026-12-09.** L'horodatage n'indique pas de fuseau ; la
+  réconciliation du 2026-12-08 (`15_measure_pipeline.py`) apparie 58 456 relevés de particules
+  sans décalage, contre au plus 1 581 avec un décalage d'une ou deux heures. Voir
+  `docs/etapes/10_reconciliation_direct_archive.md`.
 
 ## 2. API en direct — filtre de zone
 

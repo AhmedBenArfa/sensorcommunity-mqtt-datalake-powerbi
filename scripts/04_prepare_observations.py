@@ -89,8 +89,8 @@ def read_sensor_files(archive_dir, days, sensor_id, sensor_type, rename, counts)
 
     readings = pd.DataFrame({
         "sensor_id": raw["sensor_id"].astype("int64"),
-        # Fuseau de l'archive : traité comme UTC (celui de l'API) ; à confirmer par la
-        # réconciliation direct / archive (voir docs/dictionnaire_donnees.md)
+        # Fuseau de l'archive : UTC, vérifié par la réconciliation direct / archive du
+        # 2026-12-08 (voir docs/dictionnaire_donnees.md)
         "timestamp": pd.to_datetime(raw["timestamp"], format=ARCHIVE_TIME_FORMAT, errors="raise").dt.tz_localize("UTC"),
     })
     for source_name, common_name in rename.items():
