@@ -97,8 +97,12 @@ jamais reconstruit. Mosquitto ne stocke rien durablement : c'est le subscriber q
 | [API en direct Sensor.Community](https://data.sensor.community/airrohr/v1/filter/) | Relevés des 5 dernières minutes d'une zone | DbCL |
 | [Open-Meteo, archive historique](https://open-meteo.com/en/docs/historical-weather-api) | Météo horaire du centre de la zone (vent, pluie, humidité, température) | CC BY 4.0 |
 
-- **Périmètre** : une zone urbaine dense, 50 à 150 emplacements extérieurs portant à la fois
-  un capteur de particules et un capteur de climat, 6 à 12 mois d'historique (à décider).
+- **Périmètre** : **Stuttgart**, ville d'origine du réseau (rectangle `48.69,9.04,48.87,9.32`).
+  **94 emplacements** extérieurs, chacun portant un capteur de particules SDS011 et un capteur de
+  climat BME280 ou DHT22, figés dans `registry/sensors_registry.csv`.
+- **Historique** : **12 mois**, du 1er décembre 2025 au 30 novembre 2026 (UTC), soit
+  94 × 8 760 = 823 440 lignes emplacement-heure et 68 620 fichiers d'archive au plus
+  (2 capteurs × 94 emplacements × 365 jours).
 - **Respect du service** : chaque requête porte un en-tête `User-Agent` avec un contact ;
   au plus un appel à l'API en direct toutes les 5 minutes ; téléchargement de l'archive limité
   aux capteurs du registre, avec pauses et reprise.
@@ -153,7 +157,32 @@ Aucune mesure absente n'est inventée ni interpolée ; toute exclusion porte un 
 
 ---
 
-## 6. Outils
+## 6. Rapport Power BI
+
+Le rapport est un projet Power BI (`powerbi/CapteursQualiteAir.pbip`). Le modèle et les mesures
+y sont écrits en texte (TMDL), les pages aussi (PBIR) : tout est lisible et versionné. Il lit
+les CSV d'export désignés par le paramètre `DossierExport`.
+
+| Page | Question du gestionnaire | Contenu |
+| --- | --- | --- |
+| **État du réseau** | Quels capteurs se taisent, et quand ? | Disponibilité, heures et capteurs silencieux, positions des emplacements, disponibilité par jour et par heure |
+| **Qualité de l'air et capteurs à examiner** | Quel niveau dans la zone, quels capteurs vérifier ? | Niveau de zone par jour avec le repère OMS, jours en épisode, taux d'alertes par emplacement, seuil « à vérifier » réglable, liste des capteurs à examiner avec leurs drapeaux |
+| **En direct** | Que se passe-t-il depuis le début de la collecte ? | Dernière heure reçue, disponibilité et alertes du direct, dernières heures reçues |
+
+- **Modèle en étoile** : faits des observations, faits de la zone, comparaison des méthodes et
+  faits du direct, reliés aux dimensions date, heure et capteur.
+- **Mesures documentées** : les 43 mesures DAX sont décrites une à une dans
+  [`docs/mesures_dax.md`](docs/mesures_dax.md), avec leur dénominateur. Leur valeur de
+  référence est recalculée en Python par `run_checks.py`.
+- **Médiane de zone** : elle se lit uniquement dans les faits de la zone ; la moyenner depuis
+  les observations la pondérerait par le nombre de capteurs.
+- **Power BI ne calcule aucun score** : il lit les décisions écrites dans Gold.
+- **Thème et fond de page** : ils sont générés depuis un seul fichier de couleurs
+  (`powerbi/theme/theme_capteurs.json`) par `scripts/outils/generer_fond_powerbi.py`.
+
+---
+
+## 7. Outils
 
 | Besoin | Outil |
 | --- | --- |
@@ -181,22 +210,37 @@ Port, topics et identifiants sont lus dans `config/config.json` ; aucun n'est é
 
 ---
 
-## 7. Installation
+## 8. Installation
 
-Prérequis : Windows (pour Power BI Desktop), Python 3, [Mosquitto](https://mosquitto.org/download/)
-avec `mosquitto_pub` et `mosquitto_sub`, Power BI Desktop.
+Prérequis :
+- **Windows**, pour Power BI Desktop ;
+- **Python 3**, testé avec Python 3.13 ;
+- [**Mosquitto**](https://mosquitto.org/download/), avec `mosquitto_pub` et `mosquitto_sub` ;
+- **Power BI Desktop**, testé avec la version 2.160.
 
 ```powershell
 # 1. Environnement Python isolé (pas besoin de l'activer)
 python -m venv env
 .\env\Scripts\python.exe -m pip install -r requirements.txt
 
-# 2. Configuration locale : copier l'exemple puis renseigner les points ouverts
+# 2. Configuration locale : copier l'exemple, qui contient déjà les choix du projet
 Copy-Item config\config.example.json config\config.json
 ```
 
+Dans `config.json`, deux valeurs restent vides jusqu'à la fin du projet :
+- `detection.retained_model`, le modèle retenu ;
+- `export.run_id`, le rejeu natif de l'export principal.
+
 > Sous Linux ou macOS : `python3 -m venv env` puis remplacer `.\env\Scripts\python.exe`
 > par `env/bin/python`.
+
+### Durées à prévoir
+
+| Étape | Durée |
+| --- | --- |
+| Téléchargement de l'archive, 12 mois (script 02) | Plusieurs jours : 20 à 40 minutes par jour d'archive, au rythme mesuré en décembre 2026. Le script reprend où il s'est arrêté. |
+| Rejeu natif de 12 mois à travers Mosquitto (scripts 09 et 11) | Environ 30 minutes (estimation : 823 440 messages au débit de 485 messages/s mesuré sur décembre) |
+| Collecte en direct (script 10) | En continu tant que le poste est allumé ; chaque heure est publiée 10 à 15 minutes après sa fin |
 
 ### Premier essai MQTT
 
@@ -214,7 +258,7 @@ ouvert pendant ce temps.
 
 ---
 
-## 8. Ordre de lancement
+## 9. Ordre de lancement
 
 Tous les scripts lisent `config/config.json`.
 
@@ -242,12 +286,21 @@ Tous les scripts lisent `config/config.json`.
 .\env\Scripts\python.exe scripts\12_export_gold.py --config config\config.json --run-id <run_id>
 .\env\Scripts\python.exe scripts\run_checks.py --config config\config.json
 
+# Évaluation sans étiquette : altérations du test, rejeu injecté, bilan
+.\env\Scripts\python.exe scripts\13_inject_alterations.py --config config\config.json
+.\env\Scripts\python.exe scripts\09_publisher.py --config config\config.json --scenario injecte --run-id <run_id_injecte> --input work\observations_injectees.parquet
+.\env\Scripts\python.exe scripts\14_evaluate.py --config config\config.json --injecte <run_id_injecte>
+
 # Rapport : ouvrir powerbi\CapteursQualiteAir.pbip dans Power BI Desktop, puis Actualiser
 # (dossier lu : paramètre DossierExport, Transformer les données > Gérer les paramètres)
 
 # Mesures du pipeline : latence et débit d'un rejeu, délai du direct
 .\env\Scripts\python.exe scripts\15_measure_pipeline.py --config config\config.json --rejeu <run_id>
 .\env\Scripts\python.exe scripts\15_measure_pipeline.py --config config\config.json --direct <run_id_direct>
+
+# Montée en cadence : même rejeu, 4 fois plus vite, sous un autre run_id, puis mesure
+.\env\Scripts\python.exe scripts\09_publisher.py --config config\config.json --scenario natif --run-id <run_id_cadence> --rate 2000
+.\env\Scripts\python.exe scripts\15_measure_pipeline.py --config config\config.json --rejeu <run_id_cadence>
 
 # Réconciliation d'un jour complet du direct avec l'archive (publiée le lendemain vers 8 h UTC)
 .\env\Scripts\python.exe scripts\02_download_archive.py --config config\config.json --dates <jour> --hors-periode
@@ -274,7 +327,7 @@ Documentation PDF (une fiche par étape + dossier complet dans `docs/pdf/`) :
 
 ---
 
-## 9. Organisation du dépôt
+## 10. Organisation du dépôt
 
 ```
 .
@@ -308,7 +361,7 @@ Documentation PDF (une fiche par étape + dossier complet dans `docs/pdf/`) :
 
 ---
 
-## 10. État d'avancement
+## 11. État d'avancement
 
 | Phase | Tâche | État |
 | --- | --- | --- |
@@ -317,7 +370,8 @@ Documentation PDF (une fiche par étape + dossier complet dans `docs/pdf/`) :
 | 1 | `common/api_client.py`, exploration de l'archive et de l'API, dictionnaire des données | ✅ |
 | 1 | `00_count_zones.py` : emplacements utilisables par ville candidate | ✅ |
 | 1 | `01_select_sensors.py`, zone Stuttgart, registre figé (94 emplacements) | ✅ |
-| 1 | `02_download_archive.py` (en cours, plusieurs jours), `03_fetch_weather.py` | 🔶 |
+| 1 | `02_download_archive.py` : archive des 12 mois (en cours, plusieurs jours ; décembre 2025 à fin mars 2026 obtenus au 10 décembre 2026) | 🔶 |
+| 1 | `03_fetch_weather.py` : météo horaire des 12 mois (8 760 heures, aucune valeur absente) | ✅ |
 | 1 | `common/features.py`, `common/quality.py`, `04_prepare_observations.py`, conventions de calcul (essai validé, exécution complète après l'archive) | 🔶 |
 | 1 | `05_split_periods.py` (essai validé sur décembre 2025, exécution complète après l'archive) | 🔶 |
 | 2 | `common/quality.py`, publisher, subscriber jusqu'à Silver | ✅ |
@@ -333,7 +387,8 @@ Documentation PDF (une fiche par étape + dossier complet dans `docs/pdf/`) :
 | 3 | `15_measure_pipeline.py` : latence (médiane 2,6 s, 95e centile 4,9 s), débit, bilan des messages ; montée en cadence à 2 000 msg/s sans perte ni changement de décision ; délai du direct (10 à 15 min, attente volontaire comprise) | ✅ |
 | 3 | `run_checks.py` : contrôles transverses et valeurs de référence des mesures Power BI (14 OK sur l'essai, échec vérifié sur une erreur volontaire) | ✅ |
 | 4 | Rapport Power BI `powerbi/CapteursQualiteAir.pbip` : thème, fond signé, modèle en étoile, 43 mesures documentées (`docs/mesures_dax.md`), 3 pages ; ouvert et vérifié sur décembre 2025 (cartes identiques aux valeurs de référence) | 🔶 |
-| 4 | Rapport sur les 12 mois, recommandations, échantillons, README final | ⬜ |
+| 4 | README : problème, sources et citations, installation, durées, ordre de lancement complet, limites | ✅ |
+| 4 | Rapport sur les 12 mois, recommandations, échantillons de chaque couche (`samples/`) | ⬜ |
 
 ### Décisions en attente
 
@@ -351,7 +406,7 @@ Chaque décision est consignée dans [`docs/journal.md`](docs/journal.md).
 
 ---
 
-## 11. Limites connues
+## 12. Limites connues
 
 - Capteurs à bas coût non validés : les mesures servent à **comparer et prioriser**, pas à
   certifier un niveau de pollution.
@@ -360,11 +415,27 @@ Chaque décision est consignée dans [`docs/journal.md`](docs/journal.md).
 - Aucune étiquette de panne : la cible de 2 % est une **charge d'examen**.
 - La météo vient d'un modèle à maille large, identique pour toute la zone.
 - Le direct dépend du poste allumé : ses trous sont assumés et mesurés ; le rejeu historique
-  reste la base.
+  reste la base. Une heure que les appels à l'API n'ont pas couverte n'est pas publiée, pour ne
+  pas la faire passer pour une heure silencieuse.
+- L'API en direct ne sert que les 5 dernières minutes : quelques relevés arrivés trop tard pour
+  un appel en sortent avant le suivant. Sur la journée réconciliée du 2026-12-08, le direct a capté
+  99,6 % des relevés de l'archive.
+- La médiane de zone est une **référence commune** : un capteur seul dans un quartier très
+  différent du reste de la ville peut paraître atypique sans défaut.
+- Un capteur qui lit autrement que ses voisins **en permanence** pèse lourd dans le budget de 2 %.
+  Sur l'essai d'un mois, une dizaine d'emplacements portaient l'essentiel des alertes. Le bilan
+  des 12 mois dira ce qu'il en est sur l'année.
+- Les seuils sont figés sur la validation : si le réseau change (nouveaux capteurs, capteurs
+  déplacés), registre, modèles et seuils sont à reconstruire.
+- Power BI importe des fichiers CSV : le rapport ne se met pas à jour seul. Le flux arrive en
+  continu jusqu'aux CSV, puis **Actualiser** recharge le rapport. Un tableau de bord en streaming
+  passerait par un service en ligne, exclu ici.
+- Les positions des emplacements sont un nuage de points latitude / longitude, sans fond de
+  carte : les visuels de carte de Power BI dépendent d'un service en ligne.
 
 ---
 
-## 12. Sources et citations
+## 13. Sources et citations
 
 - Données : **Sensor.Community**, données ouvertes sous *Database Contents License (DbCL)* —
   <https://sensor.community/> ; documentation des API : wiki « EN-APIs » du dépôt
@@ -372,7 +443,13 @@ Chaque décision est consignée dans [`docs/journal.md`](docs/journal.md).
 - Météo : Zippenfenig, P. (2023). *Open-Meteo.com Weather API*. Zenodo,
   doi:10.5281/ZENODO.7970649 — licence CC BY 4.0, avec la mention Copernicus indiquée sur la
   page de l'API.
+- Repère des épisodes de zone : Organisation mondiale de la santé (2021). *WHO global air quality
+  guidelines: particulate matter (PM2.5 and PM10), ozone, nitrogen dioxide, sulfur dioxide and
+  carbon monoxide*. Genève, OMS. Niveau-guide de 15 µg/m³ en moyenne sur 24 h pour les PM2,5 —
+  <https://www.who.int/publications/i/item/9789240034228>. Utilisé comme repère de lecture,
+  jamais comme constat réglementaire.
 - Mosquitto : <https://mosquitto.org/download/>
 - Paho MQTT pour Python : <https://eclipse.dev/paho/clients/python/docs/>
 - Isolation Forest : <https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.IsolationForest.html>
 - Power BI Desktop : <https://learn.microsoft.com/fr-fr/power-bi/fundamentals/desktop-get-the-desktop>
+- Format projet Power BI (PBIP) : <https://learn.microsoft.com/fr-fr/power-bi/developer/projects/projects-overview>
