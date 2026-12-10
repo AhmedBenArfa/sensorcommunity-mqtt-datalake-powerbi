@@ -167,11 +167,14 @@ les CSV d'export désignés par le paramètre `DossierExport`.
 | --- | --- | --- |
 | **État du réseau** | Quels capteurs se taisent, et quand ? | Disponibilité, heures et capteurs silencieux, positions des emplacements, disponibilité par jour et par heure |
 | **Qualité de l'air et capteurs à examiner** | Quel niveau dans la zone, quels capteurs vérifier ? | Niveau de zone par jour avec le repère OMS, jours en épisode, taux d'alertes par emplacement, seuil « à vérifier » réglable, liste des capteurs à examiner avec leurs drapeaux |
+| **Créneaux et météo** | Quels créneaux surveiller ? | Niveau de la zone par jour de la semaine et heure UTC, par mois, selon le vent ; météo de la zone |
+| **Méthodes et contrôles** | Que signale chaque méthode, et que n'a-t-on pas pu juger ? | Taux d'alertes des deux méthodes, accord, heures non évaluées par motif, drapeaux |
 | **En direct** | Que se passe-t-il depuis le début de la collecte ? | Dernière heure reçue, disponibilité et alertes du direct, dernières heures reçues |
+| **Fiche capteur** | Ce capteur est-il à vérifier, et pourquoi ? | Ouverte par clic droit sur un emplacement > Extraire : PM2,5 du capteur face à la zone, heures signalées, disponibilité, motifs de non-évaluation |
 
 - **Modèle en étoile** : faits des observations, faits de la zone, comparaison des méthodes et
   faits du direct, reliés aux dimensions date, heure et capteur.
-- **Mesures documentées** : les 43 mesures DAX sont décrites une à une dans
+- **Mesures documentées** : les 49 mesures DAX sont décrites une à une dans
   [`docs/mesures_dax.md`](docs/mesures_dax.md), avec leur dénominateur. Leur valeur de
   référence est recalculée en Python par `run_checks.py`.
 - **Médiane de zone** : elle se lit uniquement dans les faits de la zone ; la moyenner depuis
@@ -386,7 +389,7 @@ Documentation PDF (une fiche par étape + dossier complet dans `docs/pdf/`) :
 | 3 | `13_inject_alterations.py`, rejeu injecté, `14_evaluate.py` : altérations retrouvées, charge, accord, concentration, cas à examiner (essai validé sur décembre 2025) | 🔶 |
 | 3 | `15_measure_pipeline.py` : latence (médiane 2,6 s, 95e centile 4,9 s), débit, bilan des messages ; montée en cadence à 2 000 msg/s sans perte ni changement de décision ; délai du direct (10 à 15 min, attente volontaire comprise) | ✅ |
 | 3 | `run_checks.py` : contrôles transverses et valeurs de référence des mesures Power BI (14 OK sur l'essai, échec vérifié sur une erreur volontaire) | ✅ |
-| 4 | Rapport Power BI `powerbi/CapteursQualiteAir.pbip` : thème, fond signé, modèle en étoile, 43 mesures documentées (`docs/mesures_dax.md`), 3 pages ; ouvert et vérifié sur décembre 2025 (cartes identiques aux valeurs de référence) | 🔶 |
+| 4 | Rapport Power BI `powerbi/CapteursQualiteAir.pbip` : thème, fond signé, modèle en étoile, 49 mesures documentées (`docs/mesures_dax.md`) ; 3 pages ouvertes et vérifiées sur décembre 2025 (cartes identiques aux valeurs de référence) ; ajoutées : Créneaux et météo, Méthodes et contrôles, Fiche capteur (extraction), couleur d'état et info-bulle des positions | 🔶 |
 | 4 | README : problème, sources et citations, installation, durées, ordre de lancement complet, limites | ✅ |
 | 4 | Rapport sur les 12 mois, recommandations, échantillons de chaque couche (`samples/`) | ⬜ |
 

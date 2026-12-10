@@ -1,0 +1,111 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "0ab2957142619d355598",
+  "position": {
+    "x": 640,
+    "y": 444,
+    "z": 7,
+    "height": 236,
+    "width": 616,
+    "tabOrder": 7
+  },
+  "visual": {
+    "visualType": "clusteredBarChart",
+    "query": {
+      "queryState": {
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Mesures"
+                    }
+                  },
+                  "Property": "Heures en humidité élevée"
+                }
+              },
+              "queryRef": "Mesures.Heures en humidité élevée",
+              "nativeQueryRef": "Heures en humidité élevée",
+              "displayName": "Humidité élevée"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Mesures"
+                    }
+                  },
+                  "Property": "Heures sans climat"
+                }
+              },
+              "queryRef": "Mesures.Heures sans climat",
+              "nativeQueryRef": "Heures sans climat",
+              "displayName": "Climat absent"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Mesures"
+                    }
+                  },
+                  "Property": "Heures aux relevés incomplets"
+                }
+              },
+              "queryRef": "Mesures.Heures aux relevés incomplets",
+              "nativeQueryRef": "Heures aux relevés incomplets",
+              "displayName": "Relevés incomplets"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Heures portant un drapeau'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Les drapeaux expliquent une heure, ils ne bloquent pas l''évaluation'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

@@ -28,7 +28,7 @@
               },
               "queryRef": "Mesures.PM2,5 médian de zone",
               "nativeQueryRef": "PM2,5 médian de zone",
-              "displayName": "PM2,5 médian de zone (µg/m³)"
+              "displayName": "PM2,5 de zone (µg/m³)"
             },
             {
               "field": {

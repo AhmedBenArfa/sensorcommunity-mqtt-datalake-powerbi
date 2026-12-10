@@ -23,11 +23,11 @@
                       "Entity": "DimHeure"
                     }
                   },
-                  "Property": "libelle"
+                  "Property": "hour_of_day"
                 }
               },
-              "queryRef": "DimHeure.libelle",
-              "nativeQueryRef": "libelle",
+              "queryRef": "DimHeure.hour_of_day",
+              "nativeQueryRef": "hour_of_day",
               "active": true,
               "displayName": "Heure (UTC)"
             }
@@ -62,7 +62,7 @@
                     "Entity": "DimHeure"
                   }
                 },
-                "Property": "libelle"
+                "Property": "hour_of_day"
               }
             },
             "direction": "Ascending"
@@ -106,6 +106,21 @@
         }
       ]
     },
-    "drillFilterOtherVisuals": true
+    "drillFilterOtherVisuals": true,
+    "objects": {
+      "categoryAxis": [
+        {
+          "properties": {
+            "axisType": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Categorical'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
   }
 }

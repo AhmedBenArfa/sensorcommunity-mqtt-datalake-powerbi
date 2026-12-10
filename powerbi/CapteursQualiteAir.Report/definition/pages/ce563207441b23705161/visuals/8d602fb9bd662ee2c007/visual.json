@@ -1,0 +1,129 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "8d602fb9bd662ee2c007",
+  "position": {
+    "x": 24,
+    "y": 80,
+    "z": 3,
+    "height": 96,
+    "width": 1232,
+    "tabOrder": 3
+  },
+  "visual": {
+    "visualType": "cardVisual",
+    "query": {
+      "queryState": {
+        "Data": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Mesures"
+                    }
+                  },
+                  "Property": "Part des heures évaluées"
+                }
+              },
+              "queryRef": "Mesures.Part des heures évaluées",
+              "nativeQueryRef": "Part des heures évaluées",
+              "displayName": "Part évaluée"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Mesures"
+                    }
+                  },
+                  "Property": "Taux d'alertes (règle statistique)"
+                }
+              },
+              "queryRef": "Mesures.Taux d'alertes (règle statistique)",
+              "nativeQueryRef": "Taux d'alertes (règle statistique)",
+              "displayName": "Taux d'alertes, règle"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Mesures"
+                    }
+                  },
+                  "Property": "Taux d'alertes (Isolation Forest)"
+                }
+              },
+              "queryRef": "Mesures.Taux d'alertes (Isolation Forest)",
+              "nativeQueryRef": "Taux d'alertes (Isolation Forest)",
+              "displayName": "Taux, Isolation Forest"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Mesures"
+                    }
+                  },
+                  "Property": "Heures signalées par les deux méthodes"
+                }
+              },
+              "queryRef": "Mesures.Heures signalées par les deux méthodes",
+              "nativeQueryRef": "Heures signalées par les deux méthodes",
+              "displayName": "Signalées par les deux"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Mesures"
+                    }
+                  },
+                  "Property": "Heures signalées par la règle seule"
+                }
+              },
+              "queryRef": "Mesures.Heures signalées par la règle seule",
+              "nativeQueryRef": "Heures signalées par la règle seule",
+              "displayName": "Règle seule"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Mesures"
+                    }
+                  },
+                  "Property": "Heures signalées par Isolation Forest seul"
+                }
+              },
+              "queryRef": "Mesures.Heures signalées par Isolation Forest seul",
+              "nativeQueryRef": "Heures signalées par Isolation Forest seul",
+              "displayName": "Isolation Forest seul"
+            }
+          ]
+        }
+      }
+    },
+    "objects": {
+      "value": [
+        {
+          "properties": {
+            "labelDisplayUnits": {
+              "expr": {
+                "Literal": {
+                  "Value": "1D"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

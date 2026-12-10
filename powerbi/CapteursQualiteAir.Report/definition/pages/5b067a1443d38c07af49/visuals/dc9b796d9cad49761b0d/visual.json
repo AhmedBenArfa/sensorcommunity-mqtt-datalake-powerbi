@@ -1,0 +1,164 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "dc9b796d9cad49761b0d",
+  "position": {
+    "x": 24,
+    "y": 80,
+    "z": 4,
+    "height": 96,
+    "width": 600,
+    "tabOrder": 4
+  },
+  "visual": {
+    "visualType": "cardVisual",
+    "query": {
+      "queryState": {
+        "Data": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Mesures"
+                    }
+                  },
+                  "Property": "Emplacement affiché"
+                }
+              },
+              "queryRef": "Mesures.Emplacement affiché",
+              "nativeQueryRef": "Emplacement affiché",
+              "displayName": "Emplacement"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Mesures"
+                    }
+                  },
+                  "Property": "État de l'emplacement"
+                }
+              },
+              "queryRef": "Mesures.État de l'emplacement",
+              "nativeQueryRef": "État de l'emplacement",
+              "displayName": "État"
+            }
+          ]
+        }
+      }
+    },
+    "objects": {
+      "value": [
+        {
+          "properties": {
+            "labelDisplayUnits": {
+              "expr": {
+                "Literal": {
+                  "Value": "1D"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "22D"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  },
+  "filterConfig": {
+    "filters": [
+      {
+        "name": "a00bdcd8c92b25265e6e",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "Mesures"
+              }
+            },
+            "Property": "Emplacement affiché"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "2ffb1345c2b55c3851ae",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "Mesures"
+              }
+            },
+            "Property": "État de l'emplacement"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "7b6ec9076b174fcd2ab5",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "Mesures"
+              }
+            },
+            "Property": "Taux de disponibilité"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "5f07e827186903d59ef2",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "Mesures"
+              }
+            },
+            "Property": "Heures évaluées"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "0ebf0474ec8565ef5f7a",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "Mesures"
+              }
+            },
+            "Property": "Taux d'alertes"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "f5a80582c1b060a61d0a",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "Mesures"
+              }
+            },
+            "Property": "Heures en humidité élevée"
+          }
+        },
+        "type": "Advanced"
+      }
+    ]
+  }
+}

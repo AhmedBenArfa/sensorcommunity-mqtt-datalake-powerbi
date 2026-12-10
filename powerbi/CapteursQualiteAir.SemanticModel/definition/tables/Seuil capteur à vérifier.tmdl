@@ -23,5 +23,5 @@ table 'Seuil capteur à vérifier'
 
 	partition 'Seuil capteur à vérifier' = calculated
 		mode: import
-		source = GENERATESERIES ( 0.01, 0.50, 0.01 )
+		source = SELECTCOLUMNS ( GENERATESERIES ( 1, 50, 1 ), "Value", [Value] / 100 )
 

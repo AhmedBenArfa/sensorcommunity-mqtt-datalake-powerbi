@@ -21,7 +21,7 @@ table Mesures
 		lineageTag: 040292c2-0298-477e-8e46-1c526768bb46
 
 	/// Heures conformes / heures attendues
-	measure 'Taux de disponibilité' = DIVIDE ( [Heures conformes], [Heures attendues] )
+	measure 'Taux de disponibilité' = DIVIDE ( [Heures conformes] + 0, [Heures attendues] )
 		formatString: 0.0%
 		displayFolder: 1. Réseau
 		lineageTag: c3cf9089-2de1-4638-9a71-3af069fc2580
@@ -58,7 +58,7 @@ table Mesures
 		lineageTag: 5e9a91f1-77de-4284-86ec-96538dc52c8a
 
 	/// Jours dont la moyenne journalière de la médiane de zone dépasse le repère
-	measure 'Jours en épisode' = CALCULATE ( DISTINCTCOUNT ( FactZoneHeure[date] ), FactZoneHeure[jour_episode] = 1 )
+	measure 'Jours en épisode' = CALCULATE ( DISTINCTCOUNT ( FactZoneHeure[date] ), FactZoneHeure[jour_episode] = 1 ) + 0
 		formatString: 0
 		displayFolder: 2. Qualité de l'air
 		lineageTag: df6d6d62-ec99-44a8-999a-a294b42b2a15
@@ -112,7 +112,7 @@ table Mesures
 		lineageTag: ec8da422-f08d-46f7-80fa-b4abd45eaf7f
 
 	/// Heures atypiques signalées par le modèle retenu
-	measure 'Heures signalées' = CALCULATE ( COUNTROWS ( FactObservations ), FactObservations[decision] = "signalee" )
+	measure 'Heures signalées' = CALCULATE ( COUNTROWS ( FactObservations ), FactObservations[decision] = "signalee" ) + 0
 		formatString: #,0
 		displayFolder: 3. Alertes
 		lineageTag: be406d52-5491-4f3e-a939-37b5dd733f85
@@ -139,7 +139,7 @@ table Mesures
 		lineageTag: fef4df2c-5159-483e-aa38-fb386c7eaddd
 
 	/// « à vérifier » pour un emplacement au-dessus du seuil, vide sinon (pour les tableaux)
-	measure 'Statut du capteur' = IF ( [Heures évaluées] > 0 && [Taux d'alertes] > [Seuil choisi], "à vérifier" )
+	measure 'Statut du capteur' = IF ( HASONEVALUE ( DimCapteur[location_id] ) && [Heures évaluées] > 0 && [Taux d'alertes] > [Seuil choisi], "à vérifier" )
 		displayFolder: 3. Alertes
 		lineageTag: b8fd8791-7298-494a-89c7-d98e5203aac9
 
@@ -314,6 +314,59 @@ table Mesures
 		formatString: 0.000
 		displayFolder: 8. Carte
 		lineageTag: a68cd416-d298-47bd-83a3-4be229308d0b
+
+	/// État d'un emplacement sur la période filtrée : silencieux (aucun relevé), sans heure évaluée, à vérifier (taux d'alertes au-dessus du seuil choisi) ou sous le seuil ; vide hors d'un emplacement unique
+	measure 'État de l''emplacement' =
+			VAR Silencieux =
+			    [Heures attendues] > 0
+			        && CALCULATE ( SUM ( FactObservations[n_readings] ) ) = 0
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        NOT HASONEVALUE ( DimCapteur[location_id] ), BLANK (),
+			        ISBLANK ( [Heures attendues] ), BLANK (),
+			        Silencieux, "silencieux",
+			        NOT ( [Heures évaluées] > 0 ), "sans heure évaluée",
+			        [Statut du capteur] = "à vérifier", "à vérifier",
+			        "sous le seuil"
+			    )
+		displayFolder: 3. Alertes
+		lineageTag: 51ac7ed5-6d45-47fc-a357-f323a9f0dfcb
+
+	/// Couleur du point d'un emplacement selon son état (mise en forme des positions)
+	measure 'Couleur de l''état' =
+			SWITCH (
+			    [État de l'emplacement],
+			    "à vérifier", "#DC3C3D",
+			    "silencieux", "#FBB315",
+			    "sans heure évaluée", "#FBB315",
+			    "#8FA3B5"
+			)
+		displayFolder: 3. Alertes
+		lineageTag: 018853a5-1490-44eb-b6d0-515308fd2527
+
+	/// Heures signalées par la règle statistique et pas par Isolation Forest
+	measure 'Heures signalées par la règle seule' = [Heures signalées (règle statistique)] - [Heures signalées par les deux méthodes]
+		formatString: #,0
+		displayFolder: 5. Méthodes
+		lineageTag: 3799393a-2caa-47b3-85c0-bb5e6f775ca0
+
+	/// Heures signalées par Isolation Forest et pas par la règle statistique
+	measure 'Heures signalées par Isolation Forest seul' = [Heures signalées (Isolation Forest)] - [Heures signalées par les deux méthodes]
+		formatString: #,0
+		displayFolder: 5. Méthodes
+		lineageTag: 40165e09-37ee-48b3-ac8a-ab596c983037
+
+	/// Identifiant de l'emplacement de la fiche (filtre d'extraction), ou « Tous »
+	measure 'Emplacement affiché' = IF ( HASONEVALUE ( DimCapteur[location_id] ), FORMAT ( VALUES ( DimCapteur[location_id] ), "0" ), "Tous" )
+		displayFolder: 9. Fiche capteur
+		lineageTag: 06a20e9c-c91a-4150-b8d2-deab8d03dbcb
+
+	/// Moyenne des médianes horaires de PM2,5 du capteur (heures portant une mesure de PM2,5)
+	measure 'PM2,5 moyen du capteur' = AVERAGE ( FactObservations[pm25_median] )
+		formatString: 0.0
+		displayFolder: 9. Fiche capteur
+		lineageTag: f30cc918-11ed-4a5c-99c2-71d2df8ca0a5
 
 	column Colonne_Masquee
 		dataType: int64

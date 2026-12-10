@@ -20,7 +20,7 @@ La **valeur de référence** est recalculée en Python sur l'export d'essai de d
 | `ComparaisonMethodes` | Les décisions des deux méthodes pour chaque emplacement et chaque heure du rejeu natif retenu (deux lignes par heure) (`comparaison_methodes.csv`) |
 | `FactObservationsDirect` | Heures captées en direct par l'API, jugées avec les mêmes modèles et seuils figés (export séparé, jamais mélangé au rejeu) (`fact_observations_direct.csv`) |
 | `Mesures` | Les mesures ci-dessous |
-| `Seuil capteur à vérifier` | Curseur du seuil de taux d'alertes (1 % à 50 %, 10% par défaut) |
+| `Seuil capteur à vérifier` | Curseur du seuil de taux d'alertes (1 % à 50 %, 10 % par défaut) |
 
 Relations, toutes plusieurs-à-un, filtre dans un seul sens (de la dimension vers le fait) :
 
@@ -76,10 +76,10 @@ CALCULATE ( COUNTROWS ( FactObservations ), FactObservations[is_available] = 1 )
 
 ### Taux de disponibilité
 
-Heures conformes / heures attendues.
+Heures conformes / heures attendues. `+ 0` : un jour sans aucune heure conforme vaut 0 % et reste sur la courbe (sinon elle s'arrêtait au dernier jour actif d'un capteur devenu muet).
 
 ```dax
-DIVIDE ( [Heures conformes], [Heures attendues] )
+DIVIDE ( [Heures conformes] + 0, [Heures attendues] )
 ```
 
 - Dénominateur : heures attendues
@@ -139,10 +139,10 @@ MAX ( FactZoneHeure[repere_episode] )
 
 ### Jours en épisode
 
-Jours dont la moyenne journalière de la médiane de zone dépasse le repère.
+Jours dont la moyenne journalière de la médiane de zone dépasse le repère. `+ 0` : la carte affiche 0 et non un tiret quand aucun jour n'est en épisode.
 
 ```dax
-CALCULATE ( DISTINCTCOUNT ( FactZoneHeure[date] ), FactZoneHeure[jour_episode] = 1 )
+CALCULATE ( DISTINCTCOUNT ( FactZoneHeure[date] ), FactZoneHeure[jour_episode] = 1 ) + 0
 ```
 
 - Dénominateur : —
@@ -240,10 +240,10 @@ CALCULATE ( COUNTROWS ( FactObservations ), FactObservations[evaluated] = 1 )
 
 ### Heures signalées
 
-Heures atypiques signalées par le modèle retenu.
+Heures atypiques signalées par le modèle retenu. `+ 0` : un jour ou un emplacement sans alerte affiche 0 ; le taux d'alertes vaut alors 0 % s'il y a des heures évaluées, et reste vide s'il n'y en a aucune (division par un vide).
 
 ```dax
-CALCULATE ( COUNTROWS ( FactObservations ), FactObservations[decision] = "signalee" )
+CALCULATE ( COUNTROWS ( FactObservations ), FactObservations[decision] = "signalee" ) + 0
 ```
 
 - Dénominateur : —
@@ -286,10 +286,10 @@ COUNTROWS (
 
 ### Statut du capteur
 
-« à vérifier » pour un emplacement au-dessus du seuil, vide sinon (pour les tableaux).
+« à vérifier » pour un emplacement au-dessus du seuil, vide sinon (pour les tableaux) ; vide aussi sur la ligne de total, qui n'est pas un emplacement.
 
 ```dax
-IF ( [Heures évaluées] > 0 && [Taux d'alertes] > [Seuil choisi], "à vérifier" )
+IF ( HASONEVALUE ( DimCapteur[location_id] ) && [Heures évaluées] > 0 && [Taux d'alertes] > [Seuil choisi], "à vérifier" )
 ```
 
 - Dénominateur : —
@@ -318,6 +318,46 @@ DIVIDE ( CALCULATE ( [Heures signalées], FactObservations[flag_humidite_elevee]
 
 - Dénominateur : heures signalées
 - Valeur de référence (décembre 2025, essai) : 93 %
+
+### État de l'emplacement
+
+État d'un emplacement sur la période filtrée, dans cet ordre : **silencieux** (aucun relevé), **sans heure évaluée** (des relevés, mais aucune heure éligible), **à vérifier** (taux d'alertes au-dessus du seuil choisi), **sous le seuil**. Vide hors d'un emplacement unique. Sert à l'info-bulle et à la couleur des positions, et à la fiche capteur.
+
+```dax
+VAR Silencieux =
+    [Heures attendues] > 0
+        && CALCULATE ( SUM ( FactObservations[n_readings] ) ) = 0
+RETURN
+    SWITCH (
+        TRUE (),
+        NOT HASONEVALUE ( DimCapteur[location_id] ), BLANK (),
+        ISBLANK ( [Heures attendues] ), BLANK (),
+        Silencieux, "silencieux",
+        NOT ( [Heures évaluées] > 0 ), "sans heure évaluée",
+        [Statut du capteur] = "à vérifier", "à vérifier",
+        "sous le seuil"
+    )
+```
+
+- Dénominateur : heures évaluées (pour le taux d'alertes comparé au seuil)
+- Valeur de référence (décembre 2025, essai, seuil 10 %) : 81 emplacements sous le seuil, 8 silencieux, 3 sans heure évaluée, 2 à vérifier
+
+### Couleur de l'état
+
+Couleur du point d'un emplacement dans les positions (mise en forme « valeur de champ ») : rouge du thème pour « à vérifier », jaune du thème pour « silencieux » et « sans heure évaluée », gris-bleu discret pour « sous le seuil ». La couleur n'est jamais seule : l'état est écrit dans l'info-bulle.
+
+```dax
+SWITCH (
+    [État de l'emplacement],
+    "à vérifier", "#DC3C3D",
+    "silencieux", "#FBB315",
+    "sans heure évaluée", "#FBB315",
+    "#8FA3B5"
+)
+```
+
+- Dénominateur : —
+- Valeur de référence : —
 
 ## 4. Contrôles
 
@@ -457,6 +497,28 @@ COUNTROWS (
 - Dénominateur : —
 - Valeur de référence (décembre 2025, essai) : 355
 
+### Heures signalées par la règle seule
+
+Heures signalées par la règle statistique et pas par Isolation Forest.
+
+```dax
+[Heures signalées (règle statistique)] - [Heures signalées par les deux méthodes]
+```
+
+- Dénominateur : —
+- Valeur de référence (décembre 2025, essai) : 937
+
+### Heures signalées par Isolation Forest seul
+
+Heures signalées par Isolation Forest et pas par la règle statistique.
+
+```dax
+[Heures signalées (Isolation Forest)] - [Heures signalées par les deux méthodes]
+```
+
+- Dénominateur : —
+- Valeur de référence (décembre 2025, essai) : 780
+
 ## 6. Direct
 
 ### Heures reçues en direct
@@ -574,10 +636,40 @@ MAX ( DimCapteur[lon] )
 - Dénominateur : —
 - Valeur de référence : —
 
+## 9. Fiche capteur
+
+### Emplacement affiché
+
+Identifiant de l'emplacement de la fiche : celui transmis par l'extraction (clic droit sur un emplacement > Extraire > Fiche capteur), ou « Tous » si la page est ouverte sans extraction. L'identifiant seul tient dans la carte.
+
+```dax
+IF ( HASONEVALUE ( DimCapteur[location_id] ), FORMAT ( VALUES ( DimCapteur[location_id] ), "0" ), "Tous" )
+```
+
+- Dénominateur : —
+- Valeur de référence : —
+
+### PM2,5 moyen du capteur
+
+Moyenne des médianes horaires de PM2,5 du capteur, sur les heures qui portent une mesure. Sur la fiche, elle se lit jour par jour à côté de la médiane de zone (`FactZoneHeure`, non filtrée par l'emplacement) : c'est l'écart aux voisins qui compte, pas le niveau absolu. Sans filtre, la moyenne de tous les capteurs est tirée vers le haut par les capteurs qui lisent durablement plus haut que la zone.
+
+```dax
+AVERAGE ( FactObservations[pm25_median] )
+```
+
+- Dénominateur : heures avec une mesure de particules
+- Valeur de référence (décembre 2025, essai, sans filtre) : 20,1 µg/m³ (57 873 heures)
+
 ## Seuil capteur à vérifier
 
 Paramètre de simulation (curseur). `Capteurs à vérifier` et `Statut du capteur` comparent le taux d'alertes de chaque emplacement à ce seuil. Le seuil se choisit en lecture du rapport : c'est un repère de tri des emplacements, pas un réglage du modèle (les seuils des détecteurs restent figés).
 
 ```dax
 SELECTEDVALUE ( 'Seuil capteur à vérifier'[Seuil], 0.1 )
+```
+
+Valeurs du curseur, table calculée : des entiers divisés par 100, pour que 10 % vaille exactement 0,1 (une suite 0,01 + 0,01 + … accumule des écarts d'arrondi). Le curseur est en sélection unique avec 10 % sélectionné à l'ouverture : sans cela, la sélection unique prenait la première valeur (1 %).
+
+```dax
+SELECTCOLUMNS ( GENERATESERIES ( 1, 50, 1 ), "Value", [Value] / 100 )
 ```

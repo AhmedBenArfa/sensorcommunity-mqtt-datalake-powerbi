@@ -40,6 +40,9 @@ OK, FAILED, NO_DATA = "OK", "ÉCHEC", "SANS DONNÉES"
 MODEL_FILES_WITH_REGISTRY = ["manifest_periodes.json", "stat_rule.json", "features.json", "thresholds.json"]
 TEST_RESULT_FILES = ["evaluation.json", "cas_examines.csv"]
 KEY = ["location_id", "hour_utc"]
+METHOD_NAMES = ["regle_statistique", "isolation_forest"]
+# Valeur par défaut du curseur « Seuil capteur à vérifier » du rapport (mesure « Seuil choisi »)
+DEFAULT_REVIEW_THRESHOLD = 0.10
 
 
 class Report:
@@ -172,7 +175,8 @@ def check_export(report, export_dir, registry):
     report.verdict("export : un seul run_id natif, ni injecté ni direct",
                    bilan["controles"]["un_seul_run_id_un_seul_modele"]["ok"], f"run_id {bilan['run_id']}")
     report.verdict("export : capteurs connus du registre", set(facts["location_id"]) <= set(registry["location_id"]))
-    return reference_values(facts, zone)
+    comparison = pd.read_csv(export_dir / "comparaison_methodes.csv", dtype={"decision": str})
+    return reference_values(facts, zone) | method_values(comparison) | location_states(facts)
 
 
 def reference_values(facts, zone):
@@ -184,6 +188,7 @@ def reference_values(facts, zone):
         "Taux de disponibilité": round(facts["is_available"].mean(), 4),
         "Capteurs silencieux (aucun relevé sur la période)": int((silent == 0).sum()),
         "PM2,5 médian de zone (moyenne horaire, µg/m³)": round(zone["area_pm25_median"].mean(), 3),
+        "PM2,5 moyen du capteur (sans filtre, µg/m³)": round(facts["pm25_median"].mean(), 3),
         "Jours en épisode de zone": int(zone.loc[zone["jour_episode"] == 1, "date"].nunique()),
         "Heures évaluées": len(evaluated),
         "Heures signalées": int((evaluated["decision"] == "signalee").sum()),
@@ -191,6 +196,38 @@ def reference_values(facts, zone):
         "Emplacements avec au moins une alerte": int(evaluated.loc[evaluated["decision"] == "signalee", "location_id"].nunique()),
         "Heures non évaluées par motif": facts.loc[facts["evaluated"] == 0, "quality_reason"].fillna("").value_counts().to_dict(),
     }
+
+
+def method_values(comparison):
+    """Valeurs de référence de la page « Méthodes et contrôles » : accord des deux méthodes."""
+    flagged = comparison[comparison["decision"] == "signalee"]
+    by_hour = flagged.groupby(KEY)["model_name"].agg(set)
+    both = int((by_hour.str.len() == 2).sum())
+    only = {name: int((by_hour.apply(lambda models: models == {name})).sum()) for name in METHOD_NAMES}
+    return {
+        "Heures signalées par les deux méthodes": both,
+        "Heures signalées par la règle seule": only["regle_statistique"],
+        "Heures signalées par Isolation Forest seul": only["isolation_forest"],
+    }
+
+
+def location_states(facts):
+    """État de chaque emplacement au seuil par défaut du curseur, comme la mesure « État de l'emplacement ».
+
+    Ordre : silencieux (aucun relevé), sans heure évaluée, à vérifier (taux d'alertes au-dessus du
+    seuil), sous le seuil.
+    """
+    def state(group):
+        if group["n_readings"].sum() == 0:
+            return "silencieux"
+        evaluated = group[group["evaluated"] == 1]
+        if evaluated.empty:
+            return "sans heure évaluée"
+        rate = (evaluated["decision"] == "signalee").mean()
+        return "à vérifier" if rate > DEFAULT_REVIEW_THRESHOLD else "sous le seuil"
+
+    states = facts.groupby("location_id")[["n_readings", "evaluated", "decision"]].apply(state)
+    return {f"Emplacements par état (seuil {DEFAULT_REVIEW_THRESHOLD:.0%})": states.value_counts().to_dict()}
 
 
 def main():

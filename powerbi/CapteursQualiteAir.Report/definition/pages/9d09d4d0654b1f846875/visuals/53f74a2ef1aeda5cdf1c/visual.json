@@ -1,0 +1,126 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "53f74a2ef1aeda5cdf1c",
+  "position": {
+    "x": 24,
+    "y": 80,
+    "z": 3,
+    "height": 96,
+    "width": 1232,
+    "tabOrder": 3
+  },
+  "visual": {
+    "visualType": "cardVisual",
+    "query": {
+      "queryState": {
+        "Data": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Mesures"
+                    }
+                  },
+                  "Property": "PM2,5 médian de zone"
+                }
+              },
+              "queryRef": "Mesures.PM2,5 médian de zone",
+              "nativeQueryRef": "PM2,5 médian de zone",
+              "displayName": "PM2,5 de zone (µg/m³)"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Mesures"
+                    }
+                  },
+                  "Property": "Jours en épisode"
+                }
+              },
+              "queryRef": "Mesures.Jours en épisode",
+              "nativeQueryRef": "Jours en épisode"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Mesures"
+                    }
+                  },
+                  "Property": "Vent moyen (km/h)"
+                }
+              },
+              "queryRef": "Mesures.Vent moyen (km/h)",
+              "nativeQueryRef": "Vent moyen (km/h)"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Mesures"
+                    }
+                  },
+                  "Property": "Précipitations (mm)"
+                }
+              },
+              "queryRef": "Mesures.Précipitations (mm)",
+              "nativeQueryRef": "Précipitations (mm)"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Mesures"
+                    }
+                  },
+                  "Property": "Température moyenne (°C)"
+                }
+              },
+              "queryRef": "Mesures.Température moyenne (°C)",
+              "nativeQueryRef": "Température moyenne (°C)",
+              "displayName": "Température (°C)"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Mesures"
+                    }
+                  },
+                  "Property": "Humidité de l'air moyenne"
+                }
+              },
+              "queryRef": "Mesures.Humidité de l'air moyenne",
+              "nativeQueryRef": "Humidité de l'air moyenne",
+              "displayName": "Humidité de l'air (%)"
+            }
+          ]
+        }
+      }
+    },
+    "objects": {
+      "value": [
+        {
+          "properties": {
+            "labelDisplayUnits": {
+              "expr": {
+                "Literal": {
+                  "Value": "1D"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}
