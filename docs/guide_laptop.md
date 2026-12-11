@@ -15,8 +15,8 @@ documentation. Il ne contient volontairement ni les données, ni l'environnement
 | --- | --- | --- |
 | `env/` (environnement Python) | 414 Mo | À **recréer**, jamais à copier (il dépend du poste) |
 | `config/config.json` | quelques Ko | À copier, ou à recréer depuis `config.example.json` |
-| `work/` (tables préparées, dont la journée d'essai de la démonstration) | 294 Mo | À copier |
-| `datalake/` (Bronze, Silver, Gold déjà écrits, dont le direct) | 273 Mo | À copier pour montrer l'existant |
+| `work/` (tables préparées, dont la journée d'essai de la démonstration) | 335 Mo | À copier |
+| `datalake/` (Bronze, Silver, Gold des 12 mois, injections, direct, export Power BI) | 1 186 Mo | À copier pour montrer l'existant |
 | `source/` (archive téléchargée) | 2,2 Go | Inutile pour la démonstration |
 | Messages Kafka | — | Kafka repart vide ; les scripts recréent les topics seuls |
 
@@ -42,11 +42,16 @@ dans le dossier du projet du poste principal, en remplaçant `E:` par la lettre 
 robocopy . "E:\SensorCommunity datalake" /E /XD env source
 ```
 
-La copie emporte aussi `config\config.json`, `work\`, `datalake\` et l'historique Git. Sur le
+La copie pèse environ 1,6 Go (relevé du 2026-12-11). Elle emporte aussi `config\config.json`,
+`work\`, `datalake\`, `models\` et l'historique Git. Sur le
 second poste, copier ce dossier où l'on veut (bureau, `Documents`, autre disque).
 
-**Avant la copie**, arrêter le subscriber du poste principal (Ctrl+C, attendre
-`Bilan … ajouté`) pour que les fichiers du Data Lake soient complets ; le relancer ensuite.
+**Avant la copie**, arrêter le collecteur puis le subscriber du poste principal (Ctrl+C dans
+chaque fenêtre, attendre `Bilan … ajouté` pour le subscriber) pour que les fichiers du Data Lake
+soient complets ; les relancer ensuite si l'on veut que le direct continue sur ce poste.
+
+Le second poste doit aussi avoir **Power BI Desktop** et une connexion internet au premier
+lancement (installation des paquets Python et téléchargement de l'image Kafka).
 
 ## 3. Ouvrir PowerShell dans le dossier du projet (second poste)
 
