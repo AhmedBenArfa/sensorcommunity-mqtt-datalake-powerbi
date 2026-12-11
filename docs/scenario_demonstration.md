@@ -47,7 +47,8 @@ Le broker Mosquitto d'Olist peut rester ouvert sur le port 1884 : les deux proje
 
 ## Préparation : ouvrir les terminaux
 
-**A. Kafka** — terminal 3 (Docker Desktop lancé)
+**A. Kafka** — terminal 3 (Docker Desktop lancé ; après un redémarrage du PC, voir
+`docs/guide_terminaux.md`, « Tout démarrer »)
 
 ```powershell
 cd "D:\Projet\SensorCommunity datalake"
@@ -281,7 +282,8 @@ messages, le subscriber écrit le Data Lake.
 
 ## Annexe — Toutes les commandes du projet
 
-Depuis `D:\Projet\SensorCommunity datalake`. État au 2026-12-07.
+Depuis `D:\Projet\SensorCommunity datalake`. État au 2026-12-11. Pour tout démarrer d'un coup,
+notamment après un redémarrage du PC, suivre `docs/guide_terminaux.md`, « Tout démarrer ».
 
 ### Installation (une fois)
 
@@ -307,6 +309,7 @@ copy config\config.example.json config\config.json
 
 | Rôle | Commande |
 | --- | --- |
+| Docker Desktop (avant Kafka) | `Start-Process "$env:LOCALAPPDATA\Programs\DockerDesktop\Docker Desktop.exe"`, puis `docker info` jusqu'à ce qu'il réponde |
 | Kafka | `docker compose up -d` (arrêt : `docker compose stop`) |
 | Test de Kafka | voir `docs/guide_terminaux.md`, « Test de Kafka » |
 | Subscriber | `.\env\Scripts\python.exe scripts\11_subscriber.py --config config\config.json` |

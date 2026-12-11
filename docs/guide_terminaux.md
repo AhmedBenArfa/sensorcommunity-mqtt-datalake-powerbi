@@ -18,6 +18,74 @@ hors du poste. Les deux projets tournent en même temps sans se gêner.
 | Canaux | `business/livraisons`, `business/test` | `capteurs.horaire`, `capteurs.brut`, `capteurs.test` |
 | Lecteur | `subscriber_livraisons` | groupe `subscriber_capteurs` |
 
+## Tout démarrer (aussi après un redémarrage du PC)
+
+Après un redémarrage, rien ne repart seul : Docker Desktop ne démarre qu'à l'ouverture de
+session, et le subscriber, le collecteur et le téléchargement doivent être relancés. Les
+commandes ci-dessous se tapent dans PowerShell ; chaque `Start-Process` ouvre une fenêtre à part,
+qui reste ouverte.
+
+**1. Docker Desktop**, puis attendre qu'il réponde (environ 30 s à 1 min) :
+
+```powershell
+Start-Process "$env:LOCALAPPDATA\Programs\DockerDesktop\Docker Desktop.exe"
+docker info --format "{{.ServerVersion}}"
+```
+
+La seconde commande doit afficher un numéro de version (par exemple `29.10.1`) ; sinon,
+attendre quelques secondes et la relancer.
+
+**2. Kafka** :
+
+```powershell
+cd "D:\Projet\SensorCommunity datalake"
+docker compose up -d
+docker ps --filter name=kafka_capteurs
+```
+
+Résultat attendu : `kafka_capteurs   Up …   127.0.0.1:9092->9092/tcp`. Les topics et les positions
+de lecture sont conservés d'une fois sur l'autre.
+
+**3. Subscriber** (fenêtre « Subscriber capteurs (Kafka) ») :
+
+```powershell
+Start-Process powershell.exe -WorkingDirectory "D:\Projet\SensorCommunity datalake" -ArgumentList "-NoExit","-Command","`$host.UI.RawUI.WindowTitle = 'Subscriber capteurs (Kafka)'; .\env\Scripts\python.exe scripts\11_subscriber.py --config config\config.json"
+```
+
+**4. Collecteur du direct** (fenêtre « Collecteur direct (Kafka) »), une fois le subscriber
+lancé :
+
+```powershell
+Start-Process powershell.exe -WorkingDirectory "D:\Projet\SensorCommunity datalake" -ArgumentList "-NoExit","-Command","`$host.UI.RawUI.WindowTitle = 'Collecteur direct (Kafka)'; .\env\Scripts\python.exe scripts\10_collector_live.py --config config\config.json --run-id direct_essai_1"
+```
+
+Toujours le même `run_id` (`direct_essai_1`) : la collecte continue dans la même partition et
+les heures manquées pendant l'arrêt sont notées dans `hours_not_covered`, jamais inventées.
+
+**5. Téléchargement de l'archive**, seulement s'il n'est pas terminé :
+
+```powershell
+Start-Process powershell.exe -WorkingDirectory "D:\Projet\SensorCommunity datalake" -ArgumentList "-NoExit","-Command","`$host.UI.RawUI.WindowTitle = 'Telechargement archive'; .\env\Scripts\python.exe scripts\02_download_archive.py --config config\config.json"
+```
+
+**6. Rejeu de l'historique (publisher)**, seulement quand on veut rejouer : il s'arrête seul à
+la fin (voir « Terminal 2 — Rejeu de l'historique » plus bas).
+
+**7. Vérifier que tout tourne** :
+
+```powershell
+Get-CimInstance Win32_Process -Filter "Name='python.exe'" | Select-Object ProcessId, CommandLine
+docker exec kafka_capteurs /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group subscriber_capteurs
+```
+
+La première liste montre les scripts lancés (chacun apparaît deux fois : le lanceur de
+l'environnement et le script). Dans la seconde, la colonne `LAG` revient à 0 quelques secondes
+après chaque envoi : le subscriber a tout écrit.
+
+**Tout arrêter** : Ctrl+C dans la fenêtre du collecteur, puis dans celle du subscriber (attendre
+`Bilan … ajouté`), puis `docker compose stop`. Le téléchargement s'arrête aussi par Ctrl+C et
+reprend où il en était.
+
 ## Vue d'ensemble des terminaux
 
 | Terminal | Dossier | Rôle | Reste ouvert ? |
@@ -133,8 +201,11 @@ doublons + rejets.
 
 ```powershell
 cd "D:\Projet\SensorCommunity datalake"
-.\env\Scripts\python.exe scripts\10_collector_live.py --config config\config.json --run-id direct_v1
+.\env\Scripts\python.exe scripts\10_collector_live.py --config config\config.json --run-id direct_essai_1
 ```
+
+`direct_essai_1` est la collecte continue en place depuis le 2026-12-07 ; un autre `run_id`
+ouvre une nouvelle session, dans sa propre partition.
 
 - Un appel à l'API toutes les 5 minutes ; chaque nouveau relevé part sur `capteurs.brut`.
 - Environ 10 minutes après la fin de chaque heure complète, les 94 observations de l'heure

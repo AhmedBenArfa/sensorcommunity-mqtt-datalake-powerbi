@@ -1,0 +1,23 @@
+{
+  "cree_le": "2026-12-11T18:01:24+00:00",
+  "periode": [
+    "2025-12-01",
+    "2026-11-30"
+  ],
+  "emplacements": 94,
+  "fichiers_attendus": 68620,
+  "fichiers_obtenus": 61757,
+  "fichiers_absents": 6863,
+  "absents_par_type": {
+    "BME280": 2156,
+    "DHT22": 1824,
+    "SDS011": 2883
+  },
+  "execution": {
+    "present": 52388,
+    "telecharge": 9369,
+    "absent": 389,
+    "deja_absent": 6474
+  },
+  "tous_fichiers_expliques": true
+}

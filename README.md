@@ -330,6 +330,9 @@ Bronze à Silver :
 
 Démonstration pas à pas, avec toutes les commandes et les résultats attendus :
 `docs/scenario_demonstration.md` (et `docs/pdf/scenario_demonstration.pdf`).
+Tout démarrer, y compris après un redémarrage du poste : `docs/guide_terminaux.md`, section
+« Tout démarrer ». Préparer un autre ordinateur pour la démonstration (installation, copie,
+vérifications) : `docs/guide_laptop.md`.
 
 Documentation PDF (une fiche par étape + dossier complet dans `docs/pdf/`) :
 
