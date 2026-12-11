@@ -90,6 +90,23 @@ autre jour. C'est un repère de **lecture** : jamais un constat réglementaire, 
 
 Reste à décider après l'évaluation : le **modèle retenu** (point 9), choisi en option pour l'essai.
 
+## Export des 12 mois (2026-12-11)
+
+`natif_v1`, règle statistique, modèles `v1-42b062200c2f`. Les 9 contrôles bloquants OK.
+
+| Fichier | Lignes |
+| --- | --- |
+| `fact_observations.csv` | 823 440 |
+| `fact_zone_heure.csv` | 8 760 |
+| `comparaison_methodes.csv` | 1 646 880 (2 méthodes × 823 440) |
+| `fact_observations_direct.csv` | 94 au moment de l'export (s'allonge d'une heure à chaque heure du direct) |
+| `dim_date.csv`, `dim_heure.csv`, `dim_capteur.csv` | 366, 24, 94 |
+
+705 327 heures évaluées, 9 577 signalées par la règle statistique (1,36 % sur l'année entière,
+apprentissage compris). 10 jours en épisode de zone : 20 au 25 janvier, 21 mars, 7, 8 et
+29 novembre 2026. Le paramètre `DossierExport` du rapport pointe désormais sur
+`datalake\gold\export` ; il suffit d'Actualiser.
+
 ## Points clés
 
 - **Power BI ne calcule rien de délicat** : il compte des décisions déjà prises.

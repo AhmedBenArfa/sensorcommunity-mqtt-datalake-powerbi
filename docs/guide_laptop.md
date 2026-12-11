@@ -153,6 +153,15 @@ terminaux », en sautant les `cd` (on est déjà dans le dossier). Les `run_id` 
 - étape 11 (relevés bruts qui défilent) : le collecteur `demo_laptop` les produit en direct ;
 - étapes 12 et 13 : garder `direct_essai_1`, dont les heures ont été copiées avec `datalake\`.
 
+## 7 bis. Power BI sur le second poste
+
+Le rapport lit les CSV d'un dossier fixé par le paramètre `DossierExport`, qui contient le
+chemin du poste principal. Sur le second poste : ouvrir `powerbi\CapteursQualiteAir.pbip`,
+**Accueil → Transformer les données → Modifier les paramètres**, remplacer la valeur par le
+chemin complet du dossier `datalake\gold\export` de la copie (dans l'Explorateur : clic dans la
+barre d'adresse de ce dossier, puis copier), valider, puis **Actualiser**. Les cartes doivent
+afficher les valeurs de référence de `run_checks.py` (par exemple 823 440 heures attendues).
+
 ## 8. Tout arrêter
 
 Ctrl+C dans la fenêtre du collecteur, puis dans celle du subscriber (attendre `Bilan … ajouté`),

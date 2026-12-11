@@ -62,6 +62,18 @@ suffit de **relancer le subscriber** : chaque nouvelle heure du direct sera jug�
 Les heures du direct déjà en Silver seront jugées en reprenant Silver, avec un `decided_at`
 honnête (le moment réel de la décision).
 
+## Rejeu des 12 mois à travers Kafka (2026-12-11)
+
+Modèles `v1-42b062200c2f`, modèle retenu pour l'export : règle statistique (point 9).
+
+- Publisher `natif_v1` : 823 440 observations émises, **823 440 confirmées par Kafka**, aucune
+  refusée, en 1 647 s (environ 500 par seconde).
+- Subscriber : aucun retard restant (`LAG` 0 sur les trois partitions) ; Silver et Gold
+  contiennent chacun **823 440 lignes**, 823 440 `event_id` distincts.
+- Direct : première heure arrivée en Gold le 2026-12-11 à 19:10 UTC (heure 18:00 UTC, 94 lignes,
+  5 non évaluées, 89 non signalées). Les heures du direct reçues avant le gel des modèles
+  restent en Silver.
+
 ## Points clés
 
 - **Une seule fonction de jugement**, hors ligne comme dans le flux.

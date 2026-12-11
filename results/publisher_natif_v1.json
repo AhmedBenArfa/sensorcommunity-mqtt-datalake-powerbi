@@ -1,0 +1,28 @@
+{
+  "lots": [
+    {
+      "run_id": "natif_v1",
+      "scenario": "natif",
+      "entree": "D:\\Projet\\SensorCommunity datalake\\work\\observations_split.parquet",
+      "filtres": {
+        "from_date": null,
+        "to_date": null,
+        "limit": null
+      },
+      "cadence_demandee": 500,
+      "observations_emises": 823440,
+      "doublons_emis": 0,
+      "invalides_emis": 0,
+      "messages_emis": 823440,
+      "messages_confirmes_par_kafka": 823440,
+      "messages_refuses_par_kafka": 0,
+      "premiere_heure_historique": "2025-12-01T00:00:00Z",
+      "derniere_heure_historique": "2026-11-30T23:00:00Z",
+      "debut_utc": "2026-12-11T19:03:48.274821+00:00",
+      "fin_utc": "2026-12-11T19:31:15.459177+00:00",
+      "duree_secondes": 1647.182,
+      "cadence_observee": 499.9
+    }
+  ],
+  "total_observations_emises": 823440
+}

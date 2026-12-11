@@ -397,8 +397,8 @@ Documentation PDF (une fiche par étape + dossier complet dans `docs/pdf/`) :
 | 2 | Journée complète du direct (2026-12-08 UTC, 24 heures en Silver) ; `15_measure_pipeline.py` : réconciliation direct / archive du 2026-12-08 : archive en UTC, 99,6 % des relevés captés en direct, aucun inventé | ✅ |
 | 3 | `07_fit_iforest.py` : entraînement définitif sur 420 254 heures, reproductible | ✅ |
 | 3 | `08_calibrate_thresholds.py` : seuils figés le 2026-12-11 sur la validation (2,00 % signalé par chaque méthode, modèles `v1-42b062200c2f`) | ✅ |
-| 3 | Gold dans le subscriber : scores et décisions au fil de l'eau, garde-fous sur les modèles (essai validé : décembre rejoué à travers Mosquitto, scores identiques au calcul hors ligne) | ✅ |
-| 3 | `12_export_gold.py` : exports en étoile pour Power BI, 9 contrôles, idempotent (essai validé sur décembre 2025) | 🔶 |
+| 3 | Gold dans le subscriber : scores et décisions au fil de l'eau, garde-fous sur les modèles ; rejeu des 12 mois à travers Kafka (823 440 messages confirmés, 823 440 lignes en Silver et en Gold) ; première heure du direct en Gold le 2026-12-11 | ✅ |
+| 3 | `12_export_gold.py` : exports en étoile pour Power BI, 9 contrôles, idempotent ; export des 12 mois (`natif_v1`, règle statistique, 823 440 lignes) | ✅ |
 | 3 | `13_inject_alterations.py`, rejeu injecté, `14_evaluate.py` : altérations retrouvées, charge, accord, concentration, cas à examiner (essai validé sur décembre 2025) | 🔶 |
 | 3 | `15_measure_pipeline.py` : latence (médiane 2,6 s, 95e centile 4,9 s), débit, bilan des messages ; montée en cadence à 2 000 msg/s sans perte ni changement de décision ; délai du direct (10 à 15 min, attente volontaire comprise) | ✅ |
 | 3 | Passage de MQTT à Kafka (Docker, 3 partitions par topic, position de lecture enregistrée après écriture) : décembre rejoué trois fois, décisions identiques ligne à ligne au rejeu MQTT ; doublons, messages invalides, coupure brutale du subscriber (20 000 / 20 000, aucune perte) ; direct basculé sans appel manqué à l'API | ✅ |

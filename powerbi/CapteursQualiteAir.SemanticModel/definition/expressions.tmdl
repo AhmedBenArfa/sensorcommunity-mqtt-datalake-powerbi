@@ -1,6 +1,6 @@
-/// Dossier des CSV d'export (12_export_gold.py). Essai de décembre 2025 pour l'instant ; passer à
-/// D:\Projet\SensorCommunity datalake\datalake\gold\export une fois les 12 mois exportés, puis Actualiser
-expression DossierExport = "D:\Projet\SensorCommunity datalake\work\essai_mois\datalake\gold\export" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
+/// Dossier des CSV d'export (12_export_gold.py) : les 12 mois, rejeu natif_v1. Sur un autre poste,
+/// remplacer par le dossier datalake\gold\export de la copie du projet, puis Actualiser
+expression DossierExport = "D:\Projet\SensorCommunity datalake\datalake\gold\export" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
 	lineageTag: e663b1e4-b82b-4827-9a1f-2a9aa637acd5
 
 	annotation PBI_ResultType = Text
