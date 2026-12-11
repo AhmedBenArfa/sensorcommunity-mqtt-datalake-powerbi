@@ -58,7 +58,7 @@ def show_jsonl(path, location_id, count):
         print(f"{len(lines)} réception(s) pour l'emplacement {location_id}")
     for number, line in enumerate(lines[:count], start=1):
         print(f"\n--- Réception {number}")
-        for key in ("received_at", "topic", "qos", "reason"):
+        for key in ("received_at", "topic", "partition", "offset", "qos", "reason"):
             if key in line:
                 print(f"{key:12s}: {line[key]}")
         print("raw (message tel que reçu) :")

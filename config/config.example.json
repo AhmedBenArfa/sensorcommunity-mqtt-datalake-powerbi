@@ -70,7 +70,7 @@
     ]
   },
   "http": {
-    "user_agent": "sensorcommunity-mqtt-datalake-powerbi/0.1 (+https://github.com/AhmedBenArfa/sensorcommunity-mqtt-datalake-powerbi)",
+    "user_agent": "sensorcommunity-kafka-datalake-powerbi/0.1 (+https://github.com/AhmedBenArfa/sensorcommunity-kafka-datalake-powerbi)",
     "timeout_seconds": 60,
     "max_attempts": 3,
     "retry_pause_seconds": 10,
@@ -98,14 +98,14 @@
     "pm_max": 999.9,
     "humidity_flag": 80
   },
-  "mqtt": {
-    "host": "127.0.0.1",
-    "port": 1885,
-    "qos": 1,
-    "topic_hourly": "capteurs/horaire",
-    "topic_raw": "capteurs/brut",
-    "topic_test": "capteurs/test",
-    "subscriber_client_id": "subscriber_capteurs",
+  "kafka": {
+    "bootstrap_servers": "127.0.0.1:9092",
+    "topic_hourly": "capteurs.horaire",
+    "topic_raw": "capteurs.brut",
+    "topic_test": "capteurs.test",
+    "partitions": 3,
+    "retention_hours": 720,
+    "subscriber_group_id": "subscriber_capteurs",
     "publisher_client_id": "publisher_capteurs",
     "collector_client_id": "collector_capteurs"
   },

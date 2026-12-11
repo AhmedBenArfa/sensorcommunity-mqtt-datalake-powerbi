@@ -3,7 +3,7 @@
 Trois modes, chacun met à jour sa propre section de résultats :
 
   --rejeu RUN_ID [--scenario natif]  latence = decided_at - published_at (médiane, 95e centile,
-                                     maximum), transport MQTT = received_at - published_at, débit de
+                                     maximum), transport Kafka = received_at - published_at, débit de
                                      publication et de décision, bilan Bronze / rejets / Silver / Gold ;
   --direct RUN_ID                    délai entre la fin de l'heure et received_at (Silver) puis
                                      decided_at (Gold, s'il existe) ; heures publiées / attendues ;
@@ -266,7 +266,7 @@ def replay_measures(lake_root, scenario, run_id):
     """Latence, débit et bilan des messages d'un rejeu.
 
     Règle : latence = decided_at - published_at (de l'émission par le publisher à la décision
-    écrite en Gold) ; transport = received_at - published_at (broker et file du subscriber).
+    écrite en Gold) ; transport = received_at - published_at (Kafka et lot du subscriber).
     """
     gold_dir = lake_io.partition_dir(lake_root, "gold", scenario, run_id)
     gold = lake_io.read_partition(gold_dir) if gold_dir.is_dir() else pd.DataFrame()
@@ -290,7 +290,7 @@ def replay_measures(lake_root, scenario, run_id):
                                 - count_lines(lake_io.rejects_path(lake_root, run_id)) - int(len(silver)),
         },
         "latence_decision_s": seconds_summary(latency),
-        "transport_mqtt_s": seconds_summary(transport),
+        "transport_kafka_s": seconds_summary(transport),
         "debit_publication_msg_s": round(len(gold) / publish_span, 1) if publish_span > 0 else None,
         "debit_bout_en_bout_msg_s": round(len(gold) / total_span, 1) if total_span > 0 else None,
         "duree_totale_s": round(total_span, 1),

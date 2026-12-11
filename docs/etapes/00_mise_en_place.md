@@ -2,6 +2,9 @@
 
 *Projet « Réseau de capteurs de qualité de l'air en direct » · 2026-12-07*
 
+> Depuis le 2026-12-11, les messages passent par **Kafka** et non plus par Mosquitto (voir l'étape 15) :
+> cette fiche décrit l'étape telle qu'elle a été réalisée et vérifiée à l'époque.
+
 ## Objectif
 
 Préparer un dépôt et un poste prêts pour tout le projet : gestion de versions, environnement
@@ -11,7 +14,7 @@ Python isolé, configuration centralisée et broker MQTT qui **ne gêne pas le p
 
 | Élément | Résultat |
 | --- | --- |
-| Dépôt Git | Branche `main`, dépôt GitHub `sensorcommunity-mqtt-datalake-powerbi`, commits au nom d'Ahmed Ben Arfa |
+| Dépôt Git | Branche `main`, dépôt GitHub `sensorcommunity-kafka-datalake-powerbi`, commits au nom d'Ahmed Ben Arfa |
 | Garde-fou des messages de commit | Script `commit-msg` qui refuse les messages non conformes aux règles du projet |
 | Arborescence | `config/`, `registry/`, `source/`, `work/`, `scripts/common/`, `datalake/`, `models/`, `quality/`, `reference/`, `samples/`, `results/`, `docs/`, `powerbi/` |
 | Configuration | `config/config.example.json` (versionné) copié en `config/config.json` (local) |

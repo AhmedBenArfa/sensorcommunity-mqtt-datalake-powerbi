@@ -1,104 +1,114 @@
-# Guide pratique — Lancer le broker et tester le flux
+# Guide pratique — Lancer Kafka et tester le flux
 
-*Projet « Réseau de capteurs de qualité de l'air en direct » · port 1885*
+*Projet « Réseau de capteurs de qualité de l'air en direct » · Kafka sur le port 9092*
+
+Depuis le 2026-12-11, les messages passent par **Apache Kafka** (un nœud, dans Docker) au lieu de
+Mosquitto. Les messages eux-mêmes n'ont pas changé ; seuls le transport et les noms de canaux
+changent (voir `docs/etapes/15_passage_kafka.md`).
 
 ## Cohabitation avec Olist
 
-Ce projet utilise le port **1885**. Le broker d'Olist (port 1884) peut tourner en même temps
-dans un autre terminal : chaque projet parle à son propre broker, avec ses propres topics et
-identifiants clients.
+Olist garde son broker Mosquitto sur le port 1884 ; le service Mosquitto de Windows garde le 1883.
+Ce projet n'utilise plus aucun port MQTT : Kafka écoute sur **127.0.0.1:9092**, rien n'est exposé
+hors du poste. Les deux projets tournent en même temps sans se gêner.
 
 | | Olist | Ce projet |
 | --- | --- | --- |
-| Broker | `.\mosquitto.exe -p 1884 -v` | `.\mosquitto.exe -p 1885 -v` |
-| Topics | `business/livraisons`, `business/test` | `capteurs/horaire`, `capteurs/brut`, `capteurs/test` |
-| Subscriber | `subscriber_livraisons` | `subscriber_capteurs` |
+| Transport | Mosquitto, port 1884 | Kafka (Docker), port 9092 |
+| Canaux | `business/livraisons`, `business/test` | `capteurs.horaire`, `capteurs.brut`, `capteurs.test` |
+| Lecteur | `subscriber_livraisons` | groupe `subscriber_capteurs` |
 
 ## Vue d'ensemble des terminaux
 
 | Terminal | Dossier | Rôle | Reste ouvert ? |
 | --- | --- | --- | --- |
-| 1 — Broker | `C:\Program Files\mosquitto` | Mosquitto sur 1885 | Oui, tout le temps |
-| 2 — Subscriber | `D:\Projet\SensorCommunity datalake` | Écrit Bronze et Silver | Oui, jusqu'à Ctrl+C |
-| 3 — Publisher ou collecteur | `D:\Projet\SensorCommunity datalake` | Rejeu (s'arrête seul) ou direct (toutes les 5 min) | Rejeu : non ; direct : oui |
-| 4 — Observateur (facultatif) | `C:\Program Files\mosquitto` | Affiche les messages | Oui, jusqu'à Ctrl+C |
+| — Kafka | `D:\Projet\SensorCommunity datalake` | `docker compose up -d` : Kafka tourne en arrière-plan | Pas de terminal à garder ouvert |
+| 1 — Subscriber | `D:\Projet\SensorCommunity datalake` | Écrit Bronze, Silver et Gold | Oui, jusqu'à Ctrl+C |
+| 2 — Publisher ou collecteur | `D:\Projet\SensorCommunity datalake` | Rejeu (s'arrête seul) ou direct (toutes les 5 min) | Rejeu : non ; direct : oui |
+| 3 — Observateur (facultatif) | `D:\Projet\SensorCommunity datalake` | Affiche les messages | Oui, jusqu'à Ctrl+C |
 
-**Ordre de lancement : 1 → 2 → (4) → 3. Ordre d'arrêt : 3 → 2 → 4 → 1.**
+**Ordre de lancement : Kafka → 1 → (3) → 2. Ordre d'arrêt : 2 → 1 → (3) → Kafka.**
 
-## Ce que fait Mosquitto, ce que fait le subscriber
+## Ce que fait Kafka, ce que fait le subscriber
 
-**Mosquitto ne stocke rien durablement : il transporte.** Il reçoit un message et le remet
-aux abonnés. C'est le **subscriber** qui écrit Bronze et Silver sur le disque, dans
-`datalake/`. Fermer Mosquitto n'efface donc **rien** de Bronze ni de Silver.
+**Kafka garde les messages sur disque** (volume Docker `kafka_capteurs_data`, rétention 30 jours,
+`kafka.retention_hours`) et retient, pour le groupe du subscriber, la **position de lecture**
+(offset) de chaque partition. C'est toujours le **subscriber** qui écrit le Data Lake dans
+`datalake/` ; Kafka ne remplace pas Bronze.
 
 | Si on arrête… | Conséquence | À la relance |
 | --- | --- | --- |
 | Le publisher (rejeu) | Il s'arrête seul à la fin | Republier le même `run_id` : Silver reconnaît les doublons |
-| Le subscriber | Les messages s'accumulent sur le broker (session persistante, 1 000 au plus par défaut) | Il les reçoit et reprend ; les `event_id` déjà en Silver sont reconnus |
-| Mosquitto | Plus aucun transport ; le collecteur continue d'appeler l'API et de remplir ses tampons d'heure ; ses relevés bruts restent en file en mémoire | Relancer le broker : le collecteur et le subscriber se reconnectent seuls ; les heures closes non publiées partent au cycle suivant |
+| Le subscriber (Ctrl+C ou arrêt brutal) | Les messages restent dans Kafka, sans limite de nombre | Il reprend après le dernier lot écrit ; un message relu est écarté de Silver par son `event_id` |
+| Kafka (`docker compose stop`) | Plus aucun transport ; le collecteur continue d'appeler l'API et garde ses relevés bruts dans sa file en mémoire, sans date de péremption, tant qu'il tourne | `docker compose up -d` : le collecteur et le subscriber se reconnectent seuls ; les heures closes non publiées partent au cycle suivant |
 | Le collecteur | Plus d'appel à l'API : un trou dans le direct, assumé et mesuré | Même commande, même `run_id` : il reprend son état (relevés vus, tampons, heures publiées) |
 
-Deux précautions :
-- **Ne pas redémarrer Mosquitto pendant que le subscriber est arrêté** : lancé sans fichier de
-  configuration, le broker ne garde rien sur disque ; les messages en attente seraient perdus.
-- **Ordre d'arrêt : collecteur ou publisher → subscriber → Mosquitto.**
+À la différence de Mosquitto, **redémarrer Kafka pendant que le subscriber est arrêté ne perd
+rien** : les messages sont sur disque. Seul `docker compose down -v` (suppression du volume)
+efface les messages ; ne pas l'utiliser.
 
 ## Bronze grandit, il n'est jamais reconstruit
 
-Bronze n'est pas un fichier « complet » qu'on refait : c'est un **journal qu'on prolonge**.
-Chaque lot du subscriber **ajoute** des lignes à la fin du fichier de son rejeu, sans jamais
-réécrire les précédentes.
+Bronze est un **journal qu'on prolonge**. Chaque lot du subscriber **ajoute** des lignes à la fin
+du fichier de son rejeu, sans jamais réécrire les précédentes. Chaque ligne garde le topic, la
+partition et l'offset du message dans Kafka.
 
-| Partition | Comment elle grandit |
+| Partition du lac | Comment elle grandit |
 | --- | --- |
 | `bronze/horaire/scenario=natif/run_id=natif_v1/` | Remplie une fois par le rejeu des 12 mois (en un ou plusieurs lancements du même `run_id`) |
 | `bronze/horaire/scenario=direct/run_id=direct_essai_1/` | Une heure de plus (94 lignes) environ 10 minutes après chaque heure complète |
 | `bronze/brut/run_id=direct_essai_1/` | Environ 400 relevés de plus toutes les 5 minutes |
 
-- Relancer Mosquitto, le subscriber et le collecteur avec le **même `run_id`** : la collecte
-  **continue** dans la même partition.
+- Relancer le subscriber et le collecteur avec le **même `run_id`** : la collecte **continue**
+  dans la même partition.
 - Un **nouveau `run_id`** : une nouvelle partition, l'ancienne reste intacte.
 
-## Terminal 1 — Le broker
+## Kafka
 
 ```powershell
-cd "C:\Program Files\mosquitto"
-.\mosquitto.exe -p 1885 -v
+cd "D:\Projet\SensorCommunity datalake"
+docker compose up -d                      # démarrer (Docker Desktop doit être lancé)
+docker ps --filter name=kafka_capteurs    # doit afficher « Up » et 127.0.0.1:9092->9092/tcp
+docker compose stop                       # arrêter, messages conservés
 ```
 
-On doit voir `Opening ipv4 listen socket on port 1885.` Si « Only one usage of each socket
-address » apparaît, un broker tourne déjà sur 1885 :
+Les topics sont créés par les scripts au premier lancement (3 partitions chacun, rétention
+30 jours). Liste des topics :
 
 ```powershell
-Get-NetTCPConnection -LocalPort 1885 -State Listen | Select-Object OwningProcess
-Stop-Process -Id <numéro affiché>
+docker exec kafka_capteurs /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list
 ```
 
-## Test du broker
+## Test de Kafka
 
 ```powershell
-cd "C:\Program Files\mosquitto"
-.\mosquitto_sub.exe -h 127.0.0.1 -p 1885 -t capteurs/test -v             # terminal 2
-.\mosquitto_pub.exe -h 127.0.0.1 -p 1885 -t capteurs/test -m "bonjour"   # terminal 3
+"bonjour" | docker exec -i kafka_capteurs /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server localhost:9092 --topic capteurs.test
+docker exec kafka_capteurs /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic capteurs.test --from-beginning --max-messages 1
 ```
 
-Le terminal 2 affiche `capteurs/test bonjour`.
+La seconde commande affiche `bonjour` (et tous les messages de test précédents : Kafka les garde).
 
-## Terminal 2 — Le subscriber
+## Terminal 1 — Le subscriber
 
 ```powershell
 cd "D:\Projet\SensorCommunity datalake"
 .\env\Scripts\python.exe scripts\11_subscriber.py --config config\config.json
 ```
 
-On doit voir l'abonnement à `capteurs/horaire, capteurs/brut en QoS 1`. Dans le terminal 1 :
-`New client connected ... as subscriber_capteurs`.
+On doit voir `Abonné à capteurs.horaire, capteurs.brut (groupe subscriber_capteurs)` puis
+`Partitions attribuées : …` (6 partitions).
 
 Au démarrage, le subscriber annonce `Gold activé : modèles v1-…` si les modèles et les seuils
 figés sont dans `models/`, sinon `Gold désactivé` : Bronze et Silver continuent. Après avoir
 figé les modèles, il faut relancer le subscriber pour activer Gold.
 
-## Terminal 3 — Rejeu de l'historique
+**Position de lecture et retard** du subscriber (colonne `LAG` = messages pas encore écrits) :
+
+```powershell
+docker exec kafka_capteurs /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group subscriber_capteurs
+```
+
+## Terminal 2 — Rejeu de l'historique
 
 ```powershell
 cd "D:\Projet\SensorCommunity datalake"
@@ -108,7 +118,7 @@ cd "D:\Projet\SensorCommunity datalake"
 ### Tests de robustesse (avec un `run_id` de test, distinct du rejeu principal)
 
 ```powershell
-# Parcours + doublon de transport + messages invalides, sur une journée, lentement
+# Parcours + doublon + messages invalides, sur une journée, lentement
 .\env\Scripts\python.exe scripts\09_publisher.py --config config\config.json --scenario natif --run-id test_parcours --from-date 2025-12-01 --to-date 2025-12-01 --rate 50 --duplicate-every 100 --send-invalid
 
 # Coupure : arrêter le subscriber (Ctrl+C), publier, relancer le subscriber
@@ -116,29 +126,31 @@ cd "D:\Projet\SensorCommunity datalake"
 ```
 
 Bilans : `results\publisher_<run_id>.json` et `results\subscriber_<run_id>.json`.
-Contrôle attendu : messages émis = reçus ; reçus = écrits en Silver + doublons + rejets.
+Contrôle attendu : messages émis = confirmés par Kafka = reçus ; reçus = écrits en Silver +
+doublons + rejets.
 
-## Terminal 3 — Collecte en direct
+## Terminal 2 — Collecte en direct
 
 ```powershell
 cd "D:\Projet\SensorCommunity datalake"
 .\env\Scripts\python.exe scripts\10_collector_live.py --config config\config.json --run-id direct_v1
 ```
 
-- Un appel à l'API toutes les 5 minutes ; chaque nouveau relevé part sur `capteurs/brut`.
+- Un appel à l'API toutes les 5 minutes ; chaque nouveau relevé part sur `capteurs.brut`.
 - Environ 10 minutes après la fin de chaque heure complète, les 94 observations de l'heure
-  partent sur `capteurs/horaire` (`scenario = direct`).
+  partent sur `capteurs.horaire` (`scenario = direct`).
 - La première heure publiée est la première heure **complète** après le lancement.
 - Ctrl+C arrête proprement ; relancer la même commande reprend sans perte ni doublon.
 
-## Terminal 4 — Observer les canaux
+## Terminal 3 — Observer les canaux
 
 ```powershell
-cd "C:\Program Files\mosquitto"
-.\mosquitto_sub.exe -h 127.0.0.1 -p 1885 -t capteurs/horaire -v   # observations horaires
-.\mosquitto_sub.exe -h 127.0.0.1 -p 1885 -t capteurs/brut -v      # relevés bruts du direct
-.\mosquitto_sub.exe -h 127.0.0.1 -p 1885 -t "capteurs/#" -v       # tous les canaux du projet
+docker exec kafka_capteurs /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic capteurs.horaire
+docker exec kafka_capteurs /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic capteurs.brut
 ```
+
+L'observateur lit avec son propre groupe, créé pour l'occasion : il ne déplace pas la position de
+lecture du subscriber. Ajouter `--from-beginning` pour relire tout ce que Kafka a gardé.
 
 ## Téléchargement de l'archive (fenêtre séparée)
 

@@ -1,12 +1,14 @@
-"""Rejoue l'historique dans MQTT : une heure close d'un emplacement par message.
+"""Rejoue l'historique dans Kafka : une heure close d'un emplacement par message.
 
 Le publisher simule le réseau qui annonce, à la fin de chaque heure, l'observation de
 chaque emplacement. Il lit la table horaire déjà préparée, la trie par `hour_utc` puis
-`location_id`, et publie chaque ligne sur `mqtt.topic_hourly`, en QoS 1, à la cadence
-demandée. Il ne publie que les champs du contrat de message : aucune variable
-dérivée, aucun statut de qualité, aucun indicateur d'injection.
+`location_id`, et publie chaque ligne sur `kafka.topic_hourly`, à la cadence demandée,
+avec l'emplacement pour clé de message (toutes les heures d'un emplacement dans la même
+partition, donc dans l'ordre). Chaque message est confirmé par Kafka (`acks=all`). Il ne
+publie que les champs du contrat de message : aucune variable dérivée, aucun statut de
+qualité, aucun indicateur d'injection.
 
-Lancement (le broker sur le port 1885 et le subscriber doivent déjà tourner) :
+Lancement (Kafka, `docker compose up -d`, et le subscriber doivent déjà tourner) :
     .\\env\\Scripts\\python.exe scripts\\09_publisher.py --config config\\config.json --scenario natif --run-id natif_v1
 
 Options de test : --duplicate-every N (republie un message sur N à l'identique),
@@ -22,10 +24,10 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-import paho.mqtt.client as mqtt
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from common import bus  # noqa: E402
 from common.config import load_config  # noqa: E402
 from common.quality import (  # noqa: E402
     MESSAGE_FIELDS,
@@ -127,13 +129,17 @@ def invalid_messages(run_id, scenario, location_id):
 
 
 def connect(config):
-    """Ouvre la connexion au broker et démarre la boucle réseau de Paho."""
-    client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=config["mqtt"]["publisher_client_id"])
-    host, port = config["mqtt"]["host"], config["mqtt"]["port"]
-    LOGGER.info("Connexion au broker %s:%s", host, port)
-    client.connect(host, port, keepalive=60)
-    client.loop_start()
-    return client
+    """Vérifie que Kafka répond, crée les topics au besoin et renvoie le producteur.
+
+    Sortie : producteur, ou None si Kafka ne répond pas.
+    """
+    LOGGER.info("Connexion à Kafka %s", config["kafka"]["bootstrap_servers"])
+    producer = bus.make_producer(config, config["kafka"]["publisher_client_id"])
+    if not bus.broker_reachable(producer):
+        LOGGER.error("Kafka ne répond pas : lancer d'abord `docker compose up -d`")
+        return None
+    bus.ensure_topics(config)
+    return producer
 
 
 def append_summary(path, summary):
@@ -167,16 +173,20 @@ def main():
     LOGGER.info("%d observations à publier, scénario %s, run_id %s, %.1f messages/s",
                 len(hours), args.scenario, args.run_id, rate)
 
-    topic, qos = config["mqtt"]["topic_hourly"], config["mqtt"]["qos"]
-    client = connect(config)
-    pending, duplicates, invalid = [], 0, 0
+    topic = config["kafka"]["topic_hourly"]
+    producer = connect(config)
+    if producer is None:
+        return 1
+    report = bus.DeliveryReport()
+    sent, duplicates, invalid = 0, 0, 0
     started_at = datetime.now(timezone.utc)
     clock_start = time.monotonic()
 
     if args.send_invalid:
         for description, payload in invalid_messages(args.run_id, args.scenario,
                                                      int(hours["location_id"].iloc[0])):
-            pending.append(client.publish(topic, payload, qos=qos))
+            bus.produce(producer, topic, None, payload, report)
+            sent += 1
             invalid += 1
             LOGGER.info("Message invalide envoyé : %s", description)
 
@@ -187,20 +197,20 @@ def main():
             time.sleep(wait)
         payload = json.dumps(build_message(row, args.run_id, args.scenario), ensure_ascii=False,
                              allow_nan=False).encode("utf-8")
-        pending.append(client.publish(topic, payload, qos=qos))
+        key = str(int(row["location_id"])).encode("utf-8")
+        bus.produce(producer, topic, key, payload, report)
+        sent += 1
         if args.duplicate_every and (position + 1) % args.duplicate_every == 0:
-            # Doublon de transport : exactement le même message, même event_id
-            pending.append(client.publish(topic, payload, qos=qos))
+            # Doublon applicatif : exactement le même message, même event_id, envoyé deux fois
+            bus.produce(producer, topic, key, payload, report)
+            sent += 1
             duplicates += 1
         if (position + 1) % PROGRESS_EVERY == 0:
             LOGGER.info("%d observations publiées", position + 1)
 
-    LOGGER.info("Attente de la confirmation du broker pour %d messages", len(pending))
-    for info in pending:
-        info.wait_for_publish(timeout=PUBLISH_TIMEOUT_SECONDS)
-    confirmed = sum(info.is_published() for info in pending)
-    client.disconnect()
-    client.loop_stop()
+    LOGGER.info("Attente de la confirmation de Kafka pour %d messages", sent)
+    producer.flush(PUBLISH_TIMEOUT_SECONDS)
+    confirmed = report.confirmed
     duration = time.monotonic() - clock_start
 
     summary = {
@@ -213,20 +223,21 @@ def main():
         "doublons_emis": duplicates,
         "invalides_emis": invalid,
         "messages_emis": int(len(hours)) + duplicates + invalid,
-        "messages_confirmes_par_le_broker": int(confirmed),
+        "messages_confirmes_par_kafka": int(confirmed),
+        "messages_refuses_par_kafka": int(report.failed),
         "premiere_heure_historique": format_hour(hours["hour_utc"].min()),
         "derniere_heure_historique": format_hour(hours["hour_utc"].max()),
         "debut_utc": started_at.isoformat(),
         "fin_utc": datetime.now(timezone.utc).isoformat(),
         "duree_secondes": round(duration, 3),
-        "cadence_observee": round(len(pending) / duration, 1) if duration > 0 else None,
+        "cadence_observee": round(sent / duration, 1) if duration > 0 else None,
     }
     summary_path = config["resolved_paths"]["results"] / f"publisher_{args.run_id}.json"
     append_summary(summary_path, summary)
     LOGGER.info("Émis : %d observations, %d doublons, %d invalides ; confirmés : %d/%d en %.1f s",
-                summary["observations_emises"], duplicates, invalid, confirmed, len(pending), duration)
+                summary["observations_emises"], duplicates, invalid, confirmed, sent, duration)
     LOGGER.info("Résumé ajouté à %s", summary_path)
-    return 0 if confirmed == len(pending) else 1
+    return 0 if confirmed == sent else 1
 
 
 if __name__ == "__main__":

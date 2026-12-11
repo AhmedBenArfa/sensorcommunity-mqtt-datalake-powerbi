@@ -50,7 +50,7 @@ COPY_FILE = "observations_injectees.parquet"
 REFERENCE_FILE = "injections_reference.parquet"
 TEST_PERIOD = "test"
 HIGH, LOW = "hausse", "baisse"
-# Colonnes de la copie : celles du message MQTT et les deux variables recalculées
+# Colonnes de la copie : celles du message horaire et les deux variables recalculées
 COPY_COLUMNS = ["location_id", "hour_utc", "pm25_median", "pm10_median", "n_readings", "max_gap_min",
                 "humidity_median", "temperature_median", "area_pm25_median", "area_n_sensors",
                 "pm_ratio", "log_ratio_area"]

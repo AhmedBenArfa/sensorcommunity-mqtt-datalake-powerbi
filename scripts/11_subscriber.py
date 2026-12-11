@@ -1,45 +1,47 @@
-"""Reçoit les observations depuis MQTT et alimente le Data Lake par lots.
+"""Lit les observations dans Kafka et alimente le Data Lake par lots.
 
-Abonné à deux canaux :
-  - `capteurs/horaire` : Bronze (tel que reçu, doublons compris) -> validation (rejets
+Abonné à deux topics :
+  - `capteurs.horaire` : Bronze (tel que reçu, doublons compris) -> validation (rejets
     motivés) -> Silver (typage, variables, statut, motif, drapeaux ; une seule
     réception par event_id) -> Gold (scores et décisions des deux méthodes, seuils
     figés, `decided_at`) -> ajout des nouvelles heures aux CSV de Power BI :
     `fact_observations_direct.csv` pour le direct, `fact_observations.csv` pour le rejeu
     natif retenu (`export.run_id`), jugées par le modèle retenu (`detection.retained_model`) ;
-  - `capteurs/brut` : relevés bruts du direct, Bronze uniquement.
+  - `capteurs.brut` : relevés bruts du direct, Bronze uniquement.
 
 Fonctionne sans intervention après lancement :
-  - `on_message` dépose seulement le message dans une file (aucun traitement lourd) ;
-  - toutes les `lake.batch_seconds` secondes, un lot est traité ;
-  - Ctrl+C : arrêt propre, la file est vidée et le dernier lot écrit, puis un bilan est
-    ajouté à results/subscriber_<run_id>.json.
+  - la boucle lit les messages au fil de l'eau et les garde en mémoire (aucun traitement lourd) ;
+  - toutes les `lake.batch_seconds` secondes, un lot est traité, puis la position de lecture
+    (offset) est enregistrée dans Kafka ;
+  - Ctrl+C : arrêt propre, le dernier lot est écrit et sa position enregistrée, puis un
+    bilan est ajouté à results/subscriber_<run_id>.json.
 
 Le subscriber ne lit jamais source/, work/ ni l'API (invariant 10) : il ne connaît que les
 messages reçus, le registre (pour reconnaître un emplacement), la configuration et les
 modèles figés de `models/`. Sans modèles (pas encore entraînés), Gold est désactivé et
 Bronze / Silver continuent normalement.
-Session MQTT persistante (identifiant fixe, clean_session=False) : pendant une coupure,
-le broker garde les messages QoS 1 qui lui sont destinés.
+Groupe de consommateurs à identifiant fixe (`kafka.subscriber_group_id`) : Kafka garde les
+messages et la position de lecture du groupe. Pendant une coupure, même brutale, rien
+n'est perdu : au redémarrage, la lecture reprend après le dernier lot écrit ; un message
+relu est écarté de Silver par son event_id (Bronze le garde, comme tout doublon).
 
-Lancement (le broker doit déjà tourner sur le port 1885) :
+Lancement (Kafka doit déjà tourner : `docker compose up -d`) :
     .\\env\\Scripts\\python.exe scripts\\11_subscriber.py --config config\\config.json
 """
 
 import argparse
 import json
 import logging
-import queue
 import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-import paho.mqtt.client as mqtt
 import pandas as pd
+from confluent_kafka import KafkaException
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import detectors, exports, lake_io  # noqa: E402
+from common import bus, detectors, exports, lake_io  # noqa: E402
 from common.config import load_config  # noqa: E402
 from common.quality import (  # noqa: E402
     MESSAGE_FIELDS,
@@ -62,40 +64,42 @@ COUNTER_NAMES = ["recus", "rejetes", "doublons", "ecrits_silver", "evaluables", 
                  "ecrits_gold", "signalees_stat", "signalees_iforest", "ajoutees_csv", "bruts"]
 
 
-def make_client(config, inbox):
-    """Crée le client MQTT, abonné aux deux canaux à chaque (re)connexion.
+READ_MAX_MESSAGES = 1000
+READ_TIMEOUT_SECONDS = 0.5
 
-    Règle : identifiant fixe + clean_session=False = session persistante.
+
+def subscribe(consumer, config):
+    """Abonne le consommateur aux deux topics du projet.
+
+    Règle : groupe à identifiant fixe, position de lecture enregistrée seulement après
+    l'écriture d'un lot (voir `common.bus.make_consumer`). Les topics doivent déjà
+    exister : un abonnement à un topic absent ne serait revu qu'au rafraîchissement
+    suivant des métadonnées, plusieurs minutes plus tard.
     """
-    client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=config["mqtt"]["subscriber_client_id"],
-                         clean_session=False)
-    topics = [config["mqtt"]["topic_hourly"], config["mqtt"]["topic_raw"]]
-    qos = config["mqtt"]["qos"]
+    topics = [config["kafka"]["topic_hourly"], config["kafka"]["topic_raw"]]
 
-    def on_connect(client, userdata, flags, reason_code, properties):
-        """À chaque (re)connexion : s'abonner aux deux canaux du projet."""
-        if reason_code.is_failure:
-            LOGGER.error("Connexion refusée par le broker : %s", reason_code)
-            return
-        LOGGER.info("Connecté (session déjà présente sur le broker : %s) ; abonnement à %s en QoS %s",
-                    flags.session_present, ", ".join(topics), qos)
-        client.subscribe([(topic, qos) for topic in topics])
+    def on_assign(consumer, partitions):
+        """Journalise les partitions attribuées au subscriber."""
+        LOGGER.info("Partitions attribuées : %s", ", ".join(f"{p.topic}[{p.partition}]" for p in partitions))
 
-    def on_disconnect(client, userdata, disconnect_flags, reason_code, properties):
-        """Signale une déconnexion ; Paho se reconnecte seul si elle est inattendue."""
-        if reason_code.is_failure:
-            LOGGER.warning("Déconnexion inattendue du broker (%s) ; reconnexion automatique", reason_code)
-        else:
-            LOGGER.info("Déconnecté du broker (%s)", reason_code)
+    consumer.subscribe(topics, on_assign=on_assign)
+    LOGGER.info("Abonné à %s (groupe %s)", ", ".join(topics), config["kafka"]["subscriber_group_id"])
 
-    def on_message(client, userdata, message):
-        """Dépose le message dans la file, avec l'heure de réception UTC."""
-        inbox.put((message.payload, message.topic, message.qos, datetime.now(timezone.utc)))
 
-    client.on_connect = on_connect
-    client.on_disconnect = on_disconnect
-    client.on_message = on_message
-    return client
+def read_messages(consumer, inbox):
+    """Lit les messages disponibles (attente courte) et les ajoute à la liste du lot en cours.
+
+    Règle : chaque message garde son heure de lecture UTC et sa position dans Kafka
+    (topic, partition, offset), qui iront dans Bronze.
+    """
+    messages = consumer.consume(num_messages=READ_MAX_MESSAGES, timeout=READ_TIMEOUT_SECONDS)
+    received_at = datetime.now(timezone.utc)
+    for message in messages:
+        if message.error():
+            LOGGER.warning("Erreur de lecture Kafka : %s", message.error())
+            continue
+        inbox.append((message.value() or b"", message.topic(), message.partition(), message.offset(),
+                      received_at))
 
 
 class RunState:
@@ -123,22 +127,20 @@ def get_state(states, lake_root, scenario, run_id):
 
 
 def drain(inbox):
-    """Vide la file de réception et renvoie tous les messages en attente."""
-    messages = []
-    while True:
-        try:
-            messages.append(inbox.get_nowait())
-        except queue.Empty:
-            return messages
+    """Vide la liste des messages lus et renvoie son contenu."""
+    messages = inbox[:]
+    inbox.clear()
+    return messages
 
 
-def bronze_row(raw, topic, qos, received_at):
-    """Ligne Bronze : le message tel que reçu et ses métadonnées de réception.
+def bronze_row(raw, topic, partition, offset, received_at):
+    """Ligne Bronze : le message tel que reçu et sa position dans Kafka.
 
-    Règle : un octet non UTF-8 est noté \\xNN au lieu d'être perdu.
+    Règle : un octet non UTF-8 est noté \\xNN au lieu d'être perdu ; topic, partition et
+    offset permettent de retrouver le message exact dans Kafka.
     """
-    return {"received_at": received_at.isoformat(), "topic": topic, "qos": qos,
-            "raw": raw.decode("utf-8", errors="backslashreplace")}
+    return {"received_at": received_at.isoformat(), "topic": topic, "partition": partition,
+            "offset": offset, "raw": raw.decode("utf-8", errors="backslashreplace")}
 
 
 def raw_run_id(raw, unknown):
@@ -164,8 +166,8 @@ def process_batch(messages, states, context, batch_number):
     batch = dict.fromkeys(COUNTER_NAMES, 0)
     hourly_rows, raw_rows, reject_rows, new_records = {}, {}, {}, {}
 
-    for raw, topic, qos, received_at in messages:
-        row = bronze_row(raw, topic, qos, received_at)
+    for raw, topic, partition, offset, received_at in messages:
+        row = bronze_row(raw, topic, partition, offset, received_at)
         if topic == context["topic_raw"]:
             run_id = raw_run_id(raw, lake_io.UNKNOWN)
             raw_rows.setdefault(run_id, []).append(row)
@@ -266,6 +268,23 @@ def run_batch(messages, states, context, batch_number, label):
     return batch_number
 
 
+def commit_batch(consumer, inbox, states, context, batch_number, label):
+    """Écrit le lot en cours dans le Data Lake, puis enregistre la position de lecture.
+
+    Règle : l'ordre compte. La position n'est enregistrée dans Kafka qu'une fois le lot
+    écrit : un arrêt entre les deux fait relire le lot, jamais le perdre.
+    """
+    messages = drain(inbox)
+    batch_number = run_batch(messages, states, context, batch_number, label)
+    if messages:
+        try:
+            consumer.commit(asynchronous=False)
+        except KafkaException as error:
+            # Le lot est déjà écrit : au pire il sera relu, et Silver l'écartera par event_id
+            LOGGER.warning("Position de lecture non enregistrée (%s) : le lot sera relu au redémarrage", error)
+    return batch_number
+
+
 def main():
     """Point d'entrée : connexion, boucle des lots, arrêt propre sur Ctrl+C."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -290,7 +309,7 @@ def main():
         return 1
     context = {
         "lake_root": config["resolved_paths"]["datalake"],
-        "topic_raw": config["mqtt"]["topic_raw"],
+        "topic_raw": config["kafka"]["topic_raw"],
         "locations": set(registry["location_id"]),
         "config": config,
         "models": models,
@@ -301,13 +320,17 @@ def main():
     if models and context["retained_model"] is None:
         LOGGER.warning("Modèle retenu non fixé (detection.retained_model) : Gold écrit, CSV de Power BI non alimentés")
     batch_seconds = config["lake"]["batch_seconds"]
-    inbox, states = queue.Queue(), {}
+    inbox, states = [], {}
     session_start = datetime.now(timezone.utc)
 
-    client = make_client(config, inbox)
-    LOGGER.info("Connexion au broker %s:%s", config["mqtt"]["host"], config["mqtt"]["port"])
-    client.connect(config["mqtt"]["host"], config["mqtt"]["port"], keepalive=60)
-    client.loop_start()
+    LOGGER.info("Connexion à Kafka %s", config["kafka"]["bootstrap_servers"])
+    consumer = bus.make_consumer(config)
+    if not bus.broker_reachable(consumer):
+        LOGGER.error("Kafka ne répond pas : lancer d'abord `docker compose up -d`")
+        consumer.close()
+        return 1
+    bus.ensure_topics(config)
+    subscribe(consumer, config)
     LOGGER.info("En attente de messages ; écriture par lots toutes les %s s ; Ctrl+C pour arrêter", batch_seconds)
 
     batch_number = 0
@@ -315,18 +338,17 @@ def main():
     stop_at = time.monotonic() + args.duration if args.duration else None
     try:
         while stop_at is None or time.monotonic() < stop_at:
-            time.sleep(max(0.0, min(0.5, next_batch - time.monotonic())))
+            read_messages(consumer, inbox)
             if time.monotonic() < next_batch:
                 continue
             next_batch += batch_seconds
-            batch_number = run_batch(drain(inbox), states, context, batch_number, "Lot")
+            batch_number = commit_batch(consumer, inbox, states, context, batch_number, "Lot")
         LOGGER.info("Durée demandée écoulée : arrêt propre")
     except KeyboardInterrupt:
-        LOGGER.info("Arrêt demandé : vidage de la file et du dernier lot")
+        LOGGER.info("Arrêt demandé : écriture du dernier lot")
     finally:
-        client.disconnect()
-        client.loop_stop()
-        run_batch(drain(inbox), states, context, batch_number, "Dernier lot")
+        commit_batch(consumer, inbox, states, context, batch_number, "Dernier lot")
+        consumer.close()
         write_summaries(states, config["resolved_paths"]["results"], session_start)
     return 0
 

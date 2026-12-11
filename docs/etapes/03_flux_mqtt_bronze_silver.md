@@ -2,6 +2,9 @@
 
 *Projet « Réseau de capteurs de qualité de l'air en direct » · 2026-12-07*
 
+> Depuis le 2026-12-11, les messages passent par **Kafka** et non plus par Mosquitto (voir l'étape 15) :
+> cette fiche décrit l'étape telle qu'elle a été réalisée et vérifiée à l'époque.
+
 ## Objectif
 
 Faire passer les observations **réellement par Mosquitto** (port 1885) et les ranger dans le

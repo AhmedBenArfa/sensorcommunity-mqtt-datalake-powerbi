@@ -2,6 +2,9 @@
 
 *Projet « Réseau de capteurs de qualité de l'air en direct » · 2026-12-09*
 
+> Depuis le 2026-12-11, les messages passent par **Kafka** et non plus par Mosquitto (voir l'étape 15) :
+> cette fiche décrit l'étape telle qu'elle a été réalisée et vérifiée à l'époque.
+
 ## Pourquoi injecter
 
 Aucune liste de pannes réelles n'existe : on ne peut pas calculer un taux de bonnes réponses

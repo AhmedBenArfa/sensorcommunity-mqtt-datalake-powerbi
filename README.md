@@ -1,10 +1,12 @@
 # Réseau de capteurs de qualité de l'air en direct
 
-**Sensor.Community · MQTT (Mosquitto) · Data Lake Bronze / Silver / Gold · Power BI**
+**Sensor.Community · Apache Kafka · Data Lake Bronze / Silver / Gold · Power BI**
 
 Projet de portfolio d'Ahmed Ben Arfa, deuxième version du pipeline construit sur Olist
 ([olist-mqtt-datalake-powerbi](https://github.com/AhmedBenArfa/olist-mqtt-datalake-powerbi)),
 cette fois sur un flux **réellement en direct** : de vrais capteurs citoyens de particules fines.
+Là où Olist transporte ses messages avec MQTT (Mosquitto), ce projet les fait passer par
+**Apache Kafka**, qui garde les messages sur disque et la position de lecture du subscriber.
 
 ---
 
@@ -54,8 +56,8 @@ flowchart LR
     end
 
     subgraph FLUX["Flux (scripts 09, 10, 11)"]
-        PUB["09 Publisher<br/>rejeu historique"] -- "capteurs/horaire" --> BRK(("Mosquitto<br/>port 1885"))
-        COL["10 Collecteur<br/>API toutes les 5 min"] -- "capteurs/horaire<br/>capteurs/brut" --> BRK
+        PUB["09 Publisher<br/>rejeu historique"] -- "capteurs.horaire" --> BRK(("Kafka<br/>port 9092"))
+        COL["10 Collecteur<br/>API toutes les 5 min"] -- "capteurs.horaire<br/>capteurs.brut" --> BRK
         BRK --> SUB["11 Subscriber<br/>par lots de 5 s"]
         SUB --> BR["Bronze<br/>JSONL brut"]
         SUB --> SI["Silver<br/>Parquet contrôlé"]
@@ -71,7 +73,10 @@ flowchart LR
 
 - Le **rejeu historique** et le **collecteur en direct** publient la même observation horaire
   sur le même canal : le subscriber ne fait aucune différence entre les deux.
-- Le collecteur publie en plus chaque **relevé brut** sur `capteurs/brut`, qui s'arrête à Bronze.
+- Le collecteur publie en plus chaque **relevé brut** sur `capteurs.brut`, qui s'arrête à Bronze.
+- Kafka range les heures d'un même emplacement dans la même partition (clé de message =
+  emplacement) : elles restent dans l'ordre. Le subscriber n'enregistre sa position de lecture
+  qu'après avoir écrit un lot : un arrêt, même brutal, ne perd aucun message.
 - Le subscriber ne lit **jamais** l'archive, l'API ni les tables intermédiaires : il ne connaît
   que les messages reçus et les artefacts de `models/`.
 
@@ -85,7 +90,8 @@ flowchart LR
 
 Chaque couche est partitionnée par `scenario` (`natif`, `injecte`, `direct`) et par `run_id`.
 Bronze est un journal en ajout seul : relancer avec le même `run_id` le prolonge, il n'est
-jamais reconstruit. Mosquitto ne stocke rien durablement : c'est le subscriber qui écrit le lac.
+jamais reconstruit. Kafka garde les messages 30 jours, mais c'est le subscriber qui écrit le lac ;
+chaque ligne de Bronze note le topic, la partition et l'offset de son message.
 
 ---
 
@@ -189,14 +195,14 @@ les CSV d'export désignés par le paramètre `DossierExport`.
 
 | Besoin | Outil |
 | --- | --- |
-| Développement, communication | Python 3, Paho MQTT, requests |
-| Broker de messages | Eclipse Mosquitto, port **1885** |
+| Développement, communication | Python 3, confluent-kafka, requests |
+| Transport des messages | Apache Kafka 4.3 (un nœud, mode KRaft), dans Docker, port **9092** |
 | Préparation et stockage | pandas, NumPy, PyArrow ; JSONL et Parquet |
 | Détection | scikit-learn, joblib |
 | Business Intelligence | Power BI Desktop (Windows) |
 
 Aucun service cloud, aucune base de données. Versions figées dans
-[`requirements.txt`](requirements.txt).
+[`requirements.txt`](requirements.txt) et [`docker-compose.yml`](docker-compose.yml).
 
 ### Ports et canaux : cohabitation avec le projet Olist
 
@@ -204,12 +210,14 @@ Les deux projets peuvent tourner **en même temps** sur le même poste sans inte
 
 | | Service Windows Mosquitto | Projet Olist | **Ce projet** |
 | --- | --- | --- | --- |
-| Port | 1883 | 1884 | **1885** |
-| Topics | — | `business/livraisons` | `capteurs/horaire`, `capteurs/brut` |
-| Topic de test | — | `business/test` | `capteurs/test` |
-| Client subscriber | — | `subscriber_livraisons` | `subscriber_capteurs` |
+| Transport | Mosquitto | Mosquitto | **Kafka (Docker)** |
+| Port | 1883 | 1884 | **9092**, sur 127.0.0.1 seulement |
+| Topics | — | `business/livraisons` | `capteurs.horaire`, `capteurs.brut` |
+| Topic de test | — | `business/test` | `capteurs.test` |
+| Lecteur | — | `subscriber_livraisons` | groupe `subscriber_capteurs` |
 
-Port, topics et identifiants sont lus dans `config/config.json` ; aucun n'est écrit dans le code.
+Adresse, topics, partitions, rétention et identifiants sont lus dans `config/config.json` ;
+aucun n'est écrit dans le code.
 
 ---
 
@@ -218,7 +226,7 @@ Port, topics et identifiants sont lus dans `config/config.json` ; aucun n'est é
 Prérequis :
 - **Windows**, pour Power BI Desktop ;
 - **Python 3**, testé avec Python 3.13 ;
-- [**Mosquitto**](https://mosquitto.org/download/), avec `mosquitto_pub` et `mosquitto_sub` ;
+- [**Docker Desktop**](https://www.docker.com/products/docker-desktop/), pour faire tourner Kafka ;
 - **Power BI Desktop**, testé avec la version 2.160.
 
 ```powershell
@@ -242,22 +250,23 @@ Dans `config.json`, deux valeurs restent vides jusqu'à la fin du projet :
 | Étape | Durée |
 | --- | --- |
 | Téléchargement de l'archive, 12 mois (script 02) | Plusieurs jours : 20 à 40 minutes par jour d'archive, au rythme mesuré en décembre 2026. Le script reprend où il s'est arrêté. |
-| Rejeu natif de 12 mois à travers Mosquitto (scripts 09 et 11) | Environ 30 minutes (estimation : 823 440 messages au débit de 485 messages/s mesuré sur décembre) |
+| Rejeu natif de 12 mois à travers Kafka (scripts 09 et 11) | Environ 30 minutes (estimation : 823 440 messages au débit de 500 messages/s mesuré sur décembre) |
 | Collecte en direct (script 10) | En continu tant que le poste est allumé ; chaque heure est publiée 10 à 15 minutes après sa fin |
 
-### Premier essai MQTT
+### Premier essai de Kafka
 
-Trois terminaux PowerShell, placés dans le dossier d'installation de Mosquitto :
+Docker Desktop lancé, depuis le dossier du projet :
 
 ```powershell
-cd "C:\Program Files\mosquitto"
-.\mosquitto.exe -p 1885 -v                                               # terminal 1 : broker
-.\mosquitto_sub.exe -h 127.0.0.1 -p 1885 -t capteurs/test -v             # terminal 2 : réception
-.\mosquitto_pub.exe -h 127.0.0.1 -p 1885 -t capteurs/test -m "bonjour"   # terminal 3 : publication
+docker compose up -d                       # démarre Kafka (arrêt : docker compose stop)
+.\env\Scripts\python.exe scripts\11_subscriber.py --config config\config.json --duration 5   # crée les topics
+"bonjour" | docker exec -i kafka_capteurs /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server localhost:9092 --topic capteurs.test
+docker exec kafka_capteurs /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic capteurs.test --from-beginning --max-messages 1
 ```
 
-Le terminal 2 doit afficher `capteurs/test bonjour`. Le broker d'Olist (port 1884) peut rester
-ouvert pendant ce temps.
+La dernière commande doit afficher `bonjour`. Les topics (3 partitions, rétention 30 jours) sont
+créés par le premier script du flux lancé, ici le subscriber pendant 5 secondes. Le broker Mosquitto d'Olist
+(port 1884) peut rester ouvert pendant ce temps.
 
 ---
 
@@ -280,7 +289,7 @@ Tous les scripts lisent `config/config.json`.
 .\env\Scripts\python.exe scripts\07_fit_iforest.py --config config\config.json
 .\env\Scripts\python.exe scripts\08_calibrate_thresholds.py --config config\config.json
 
-# Flux : terminal 1 = broker (port 1885), terminal 2 = subscriber, terminal 3 = publisher ou collecteur
+# Flux : Kafka démarré (docker compose up -d), terminal 1 = subscriber, terminal 2 = publisher ou collecteur
 .\env\Scripts\python.exe scripts\11_subscriber.py --config config\config.json
 .\env\Scripts\python.exe scripts\09_publisher.py --config config\config.json --scenario natif --run-id <run_id>
 .\env\Scripts\python.exe scripts\10_collector_live.py --config config\config.json --run-id <run_id_direct>
@@ -336,18 +345,19 @@ Documentation PDF (une fiche par étape + dossier complet dans `docs/pdf/`) :
 .
 ├── README.md
 ├── requirements.txt               versions figées
+├── docker-compose.yml             Kafka, un nœud, port 9092
 ├── config/config.example.json     paramètres (copier en config.json, non versionné)
 ├── registry/sensors_registry.csv  emplacements suivis, figés
 ├── source/                        archive et météo téléchargées (non versionné)
 ├── work/                          tables intermédiaires, état du collecteur (non versionné)
 ├── scripts/
 │   ├── 01 à 08                    préparation hors ligne et modèles
-│   ├── 09_publisher.py            rejeu MQTT des heures closes
+│   ├── 09_publisher.py            rejeu des heures closes dans Kafka
 │   ├── 10_collector_live.py       collecte en direct, toutes les 5 minutes
 │   ├── 11_subscriber.py           Bronze → Silver → détection → Gold
 │   ├── 12 à 15                    export, injections, évaluation, mesures du pipeline
 │   ├── run_checks.py              contrôles transverses
-│   ├── common/                    config, api_client, features, quality, detectors, lake_io
+│   ├── common/                    config, api_client, bus (Kafka), features, quality, detectors, lake_io
 │   └── outils/                    docs_vers_pdf.py, lire_couche.py, profil_archive.py
 ├── datalake/                      bronze/ silver/ gold/ (non versionné)
 ├── models/                        références, modèle, seuils, manifeste des périodes
@@ -369,7 +379,7 @@ Documentation PDF (une fiche par étape + dossier complet dans `docs/pdf/`) :
 | Phase | Tâche | État |
 | --- | --- | --- |
 | 1 | Mise en place du dépôt, arborescence, configuration, README | ✅ |
-| 1 | Test Mosquitto `capteurs/test` sur le port 1885 | ✅ |
+| 1 | Test Mosquitto `capteurs/test` sur le port 1885 (transport remplacé par Kafka le 2026-12-11) | ✅ |
 | 1 | `common/api_client.py`, exploration de l'archive et de l'API, dictionnaire des données | ✅ |
 | 1 | `00_count_zones.py` : emplacements utilisables par ville candidate | ✅ |
 | 1 | `01_select_sensors.py`, zone Stuttgart, registre figé (94 emplacements) | ✅ |
@@ -388,6 +398,7 @@ Documentation PDF (une fiche par étape + dossier complet dans `docs/pdf/`) :
 | 3 | `12_export_gold.py` : exports en étoile pour Power BI, 9 contrôles, idempotent (essai validé sur décembre 2025) | 🔶 |
 | 3 | `13_inject_alterations.py`, rejeu injecté, `14_evaluate.py` : altérations retrouvées, charge, accord, concentration, cas à examiner (essai validé sur décembre 2025) | 🔶 |
 | 3 | `15_measure_pipeline.py` : latence (médiane 2,6 s, 95e centile 4,9 s), débit, bilan des messages ; montée en cadence à 2 000 msg/s sans perte ni changement de décision ; délai du direct (10 à 15 min, attente volontaire comprise) | ✅ |
+| 3 | Passage de MQTT à Kafka (Docker, 3 partitions par topic, position de lecture enregistrée après écriture) : décembre rejoué trois fois, décisions identiques ligne à ligne au rejeu MQTT ; doublons, messages invalides, coupure brutale du subscriber (20 000 / 20 000, aucune perte) ; direct basculé sans appel manqué à l'API | ✅ |
 | 3 | `run_checks.py` : contrôles transverses et valeurs de référence des mesures Power BI (14 OK sur l'essai, échec vérifié sur une erreur volontaire) | ✅ |
 | 4 | Rapport Power BI `powerbi/CapteursQualiteAir.pbip` : thème, fond signé, modèle en étoile, 49 mesures documentées (`docs/mesures_dax.md`) ; 3 pages ouvertes et vérifiées sur décembre 2025 (cartes identiques aux valeurs de référence) ; ajoutées : Créneaux et météo, Méthodes et contrôles, Fiche capteur (extraction), couleur d'état et info-bulle des positions | 🔶 |
 | 4 | README : problème, sources et citations, installation, durées, ordre de lancement complet, limites | ✅ |
@@ -401,7 +412,7 @@ Documentation PDF (une fiche par étape + dossier complet dans `docs/pdf/`) :
 | Emplacements du registre sans historique en début de période | — (après le téléchargement complet) |
 
 Déjà tranchés : zone (Stuttgart), période (12 mois), capteurs (SDS011 + BME280/DHT22),
-paramètres d'agrégation, seuil d'humidité, règle statistique, variables d'Isolation Forest
+transport (Kafka, à la place de MQTT), paramètres d'agrégation, seuil d'humidité, règle statistique, variables d'Isolation Forest
 (sans humidité), heures de collecte en direct, disponibilité (0,8), épisode de zone (15 µg/m³,
 niveau-guide OMS sur 24 h).
 
@@ -435,6 +446,8 @@ Chaque décision est consignée dans [`docs/journal.md`](docs/journal.md).
   passerait par un service en ligne, exclu ici.
 - Les positions des emplacements sont un nuage de points latitude / longitude, sans fond de
   carte : les visuels de carte de Power BI dépendent d'un service en ligne.
+- Kafka tourne sur **un seul nœud** : pas de copie des messages sur une autre machine. Le Data
+  Lake (Bronze) reste la trace de référence ; Kafka sert au transport et à la reprise.
 
 ---
 
@@ -451,8 +464,9 @@ Chaque décision est consignée dans [`docs/journal.md`](docs/journal.md).
   carbon monoxide*. Genève, OMS. Niveau-guide de 15 µg/m³ en moyenne sur 24 h pour les PM2,5 —
   <https://www.who.int/publications/i/item/9789240034228>. Utilisé comme repère de lecture,
   jamais comme constat réglementaire.
-- Mosquitto : <https://mosquitto.org/download/>
-- Paho MQTT pour Python : <https://eclipse.dev/paho/clients/python/docs/>
+- Apache Kafka : <https://kafka.apache.org/documentation/> ; image Docker officielle `apache/kafka` :
+  <https://hub.docker.com/r/apache/kafka>
+- Client Python confluent-kafka : <https://docs.confluent.io/kafka-clients/python/current/overview.html>
 - Isolation Forest : <https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.IsolationForest.html>
 - Power BI Desktop : <https://learn.microsoft.com/fr-fr/power-bi/fundamentals/desktop-get-the-desktop>
 - Format projet Power BI (PBIP) : <https://learn.microsoft.com/fr-fr/power-bi/developer/projects/projects-overview>

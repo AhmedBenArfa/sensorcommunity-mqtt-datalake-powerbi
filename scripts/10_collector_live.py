@@ -1,16 +1,16 @@
-"""Collecte en direct : interroge l'API toutes les 5 minutes et publie dans MQTT.
+"""Collecte en direct : interroge l'API toutes les 5 minutes et publie dans Kafka.
 
 À chaque cycle (`live.poll_seconds`, jamais moins de 300 s) :
   1. un seul appel au filtre de zone `box=...` (relevés des 5 dernières minutes) ;
   2. garder les relevés des capteurs du registre ; écarter ceux déjà vus (identifiant
      du relevé) ;
-  3. publier chaque nouveau relevé tel quel sur `mqtt.topic_raw`, enveloppé avec
-     `run_id` et `published_at` ;
+  3. publier chaque nouveau relevé tel quel sur `kafka.topic_raw`, enveloppé avec
+     `run_id` et `published_at` (clé de message : le capteur) ;
   4. l'ajouter au tampon de son heure.
 À la fin de chaque heure + `live.close_grace_minutes` : calculer l'observation horaire de
 CHAQUE emplacement du registre (y compris `n_readings = 0`) avec les mêmes fonctions que
-le script 04, la médiane de zone, puis publier sur `mqtt.topic_hourly` avec
-`scenario = direct`.
+le script 04, la médiane de zone, puis publier sur `kafka.topic_hourly` avec
+`scenario = direct` (clé de message : l'emplacement, comme le rejeu).
 
 État persistant dans `work/collector_state/<run_id>/` (relevés vus, tampons, heures
 publiées) : un redémarrage ne perd ni ne double une heure. La première heure publiée est
@@ -18,7 +18,7 @@ la première heure complète après le démarrage de la collecte.
 API indisponible : on journalise et on attend le cycle suivant, jamais de rafale.
 Le collecteur n'écrit jamais dans le Data Lake : seul le subscriber le fait.
 
-Lancement (broker sur le port 1885 et subscriber déjà lancés) :
+Lancement (Kafka, `docker compose up -d`, et subscriber déjà lancés) :
     .\\env\\Scripts\\python.exe scripts\\10_collector_live.py --config config\\config.json --run-id direct_v1
 """
 
@@ -30,12 +30,11 @@ import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-import paho.mqtt.client as mqtt
 import pandas as pd
 import requests
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import features, quality  # noqa: E402
+from common import bus, features, quality  # noqa: E402
 from common.api_client import ApiClient  # noqa: E402
 from common.config import load_config, require  # noqa: E402
 
@@ -188,30 +187,32 @@ def build_hourly_message(row, run_id):
     return {field: message[field] for field in quality.MESSAGE_FIELDS}
 
 
-def publish_all(client, topic, qos, payloads, require_connection):
-    """Publie des messages et attend la confirmation du broker.
+def publish_all(producer, topic, messages, require_connection):
+    """Publie des messages et attend la confirmation de Kafka.
 
-    Entrée : client, canal, QoS, messages, et s'il faut un broker joignable pour publier.
+    Entrée : producteur, topic, liste de (clé, message), et s'il faut un broker joignable
+    pour publier.
     Sortie : True si tous sont confirmés.
-    Règle : si Mosquitto est arrêté, le collecteur ne s'arrête pas. Les relevés bruts
-    restent en file dans le client et partent à la reconnexion (`require_connection`
-    faux) ; une heure close n'est publiée que broker joignable, sinon elle est
-    réessayée au cycle suivant, ce qui évite de la publier deux fois.
+    Règle : si Kafka est arrêté, le collecteur ne s'arrête pas. Les relevés bruts restent
+    dans la file du producteur, sans date de péremption, et partent au retour de Kafka
+    (`require_connection` faux) ; une heure close n'est publiée que Kafka joignable,
+    sinon elle est réessayée au cycle suivant. Si une heure est malgré tout envoyée deux
+    fois, Silver écarte la seconde par son event_id.
     """
-    if require_connection and not client.is_connected():
-        LOGGER.warning("Broker injoignable : publication sur %s reportée au cycle suivant", topic)
+    if require_connection and not bus.broker_reachable(producer):
+        LOGGER.warning("Kafka injoignable : publication sur %s reportée au cycle suivant", topic)
         return False
-    pending = [client.publish(topic, payload, qos=qos) for payload in payloads]
-    try:
-        for info in pending:
-            info.wait_for_publish(timeout=PUBLISH_TIMEOUT_SECONDS)
-    except (RuntimeError, ValueError) as error:
-        LOGGER.warning("Broker injoignable (%s) : messages gardés en file jusqu'à la reconnexion", error)
-        return False
-    return all(info.is_published() for info in pending)
+    report = bus.DeliveryReport()
+    for key, payload in messages:
+        bus.produce(producer, topic, key, payload, report)
+    producer.flush(PUBLISH_TIMEOUT_SECONDS)
+    if report.confirmed < len(messages):
+        LOGGER.warning("Kafka injoignable : %d messages sur %d en attente, envoyés à son retour",
+                       len(messages) - report.confirmed, len(messages))
+    return report.confirmed == len(messages)
 
 
-def poll_once(api, url, registry_sensors, state, client, config, run_id):
+def poll_once(api, url, registry_sensors, state, producer, config, run_id):
     """Un cycle de collecte : appel, tri, publication brute, mise en tampon.
 
     Sortie : nombre de nouveaux relevés.
@@ -225,11 +226,11 @@ def poll_once(api, url, registry_sensors, state, client, config, run_id):
         return 0
     new = keep_new_readings(readings, registry_sensors, state)
     published_at = datetime.now(timezone.utc).isoformat()
-    payloads = [json.dumps({"run_id": run_id, "published_at": published_at, "reading": r},
-                           ensure_ascii=False).encode("utf-8") for r in new]
-    if payloads and not publish_all(client, config["mqtt"]["topic_raw"], config["mqtt"]["qos"], payloads,
-                                    require_connection=False):
-        LOGGER.warning("Relevés bruts non tous confirmés par le broker")
+    messages = [(str(r["sensor"]["id"]).encode("utf-8"),
+                 json.dumps({"run_id": run_id, "published_at": published_at, "reading": r},
+                            ensure_ascii=False).encode("utf-8")) for r in new]
+    if messages and not publish_all(producer, config["kafka"]["topic_raw"], messages, require_connection=False):
+        LOGGER.warning("Relevés bruts non tous confirmés par Kafka")
     by_hour = {}
     for reading in new:
         hour = quality.format_hour(api_timestamp(reading["timestamp"]).replace(minute=0, second=0))
@@ -238,7 +239,7 @@ def poll_once(api, url, registry_sensors, state, client, config, run_id):
         state.add_to_buffer(hour, items)
     state.polls.append({"at": published_at, "ok": True, "recus": len(readings), "nouveaux": len(new)})
     LOGGER.info("Cycle : %d relevés reçus, %d nouveaux du registre publiés sur %s",
-                len(readings), len(new), config["mqtt"]["topic_raw"])
+                len(readings), len(new), config["kafka"]["topic_raw"])
     return len(new)
 
 
@@ -261,7 +262,7 @@ def hour_covered(polls, hour, poll_seconds):
     return all(later - earlier <= max_gap for earlier, later in zip(window, window[1:]))
 
 
-def close_hours(registry, state, client, config, run_id, now):
+def close_hours(registry, state, producer, config, run_id, now):
     """Publie les heures closes depuis plus de `close_grace_minutes`.
 
     Règle : une heure est publiée une seule fois (liste persistante) ; l'heure en cours
@@ -281,17 +282,17 @@ def close_hours(registry, state, client, config, run_id, now):
             LOGGER.warning("Heure %s non couverte par la collecte (collecteur arrêté) : non publiée", hour_text)
         elif hour_text not in state.published and hour_text not in state.not_covered:
             table = hourly_observations(registry, hour, state.read_buffer(hour_text), config)
-            payloads = [json.dumps(build_hourly_message(row, run_id), ensure_ascii=False,
-                                   allow_nan=False).encode("utf-8") for row in table.to_dict("records")]
-            if publish_all(client, config["mqtt"]["topic_hourly"], config["mqtt"]["qos"], payloads,
-                           require_connection=True):
+            messages = [(str(int(row["location_id"])).encode("utf-8"),
+                         json.dumps(build_hourly_message(row, run_id), ensure_ascii=False,
+                                    allow_nan=False).encode("utf-8")) for row in table.to_dict("records")]
+            if publish_all(producer, config["kafka"]["topic_hourly"], messages, require_connection=True):
                 state.published.add(hour_text)
                 state.save()
                 state.buffer_path(hour_text).unlink(missing_ok=True)
                 LOGGER.info("Heure %s publiée : %d emplacements, %d avec relevés", hour_text,
                             len(table), int((table["n_readings"] > 0).sum()))
             else:
-                LOGGER.warning("Heure %s non confirmée par le broker : nouvel essai au cycle suivant", hour_text)
+                LOGGER.warning("Heure %s non confirmée par Kafka : nouvel essai au cycle suivant", hour_text)
         hour += timedelta(hours=1)
     # Tampons d'heures antérieures au démarrage (partielles) : retirés, jamais publiés
     for old in state.buffered_hours():
@@ -336,9 +337,11 @@ def main():
     LOGGER.info("Collecte %s démarrée le %s ; %d heures déjà publiées", args.run_id, state.started_at,
                 len(state.published))
 
-    client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=config["mqtt"]["collector_client_id"])
-    client.connect(config["mqtt"]["host"], config["mqtt"]["port"], keepalive=60)
-    client.loop_start()
+    producer = bus.make_producer(config, config["kafka"]["collector_client_id"], wait_forever=True)
+    if bus.broker_reachable(producer):
+        bus.ensure_topics(config)
+    else:
+        LOGGER.warning("Kafka ne répond pas : la collecte démarre quand même, les messages attendront son retour")
     api = ApiClient(config)
     poll_seconds = config["live"]["poll_seconds"]
     cycles = 0
@@ -349,8 +352,8 @@ def main():
             time.sleep(wait)
         while args.cycles is None or cycles < args.cycles:
             cycle_start = time.monotonic()
-            poll_once(api, url, sensors, state, client, config, args.run_id)
-            close_hours(registry, state, client, config, args.run_id, datetime.now(timezone.utc))
+            poll_once(api, url, sensors, state, producer, config, args.run_id)
+            close_hours(registry, state, producer, config, args.run_id, datetime.now(timezone.utc))
             state.save()
             cycles += 1
             if args.cycles is not None and cycles >= args.cycles:
@@ -360,8 +363,9 @@ def main():
         LOGGER.info("Arrêt demandé")
     finally:
         state.save()
-        client.disconnect()
-        client.loop_stop()
+        remaining = producer.flush(PUBLISH_TIMEOUT_SECONDS)
+        if remaining:
+            LOGGER.warning("%d messages non confirmés par Kafka à l'arrêt", remaining)
         LOGGER.info("État sauvegardé dans %s", state.dir)
     return 0
 
