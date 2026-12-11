@@ -1,0 +1,125 @@
+{
+  "cree_le": "2026-12-11T20:03:16+00:00",
+  "rejeu_natif": "natif_v1",
+  "rejeu_injecte": "injecte_v1",
+  "model_version": "v1-42b062200c2f",
+  "seuils_figes_le": "2026-12-11T18:57:43+00:00",
+  "periode_test": {
+    "premier_jour": "2026-09-19",
+    "dernier_jour": "2026-11-30",
+    "jours": 73,
+    "lignes": 164688,
+    "part_lignes": 0.2,
+    "heures_evaluables": 147372,
+    "part_heures_evaluables": 0.2089
+  },
+  "alterations": {
+    "regle_statistique": {
+      "toutes": {
+        "alterees": 1474,
+        "evaluees": 1474,
+        "signalees": 344,
+        "part_signalee": 0.2334
+      },
+      "baisse": {
+        "alterees": 714,
+        "evaluees": 714,
+        "signalees": 129,
+        "part_signalee": 0.1807
+      },
+      "hausse": {
+        "alterees": 760,
+        "evaluees": 760,
+        "signalees": 215,
+        "part_signalee": 0.2829
+      }
+    },
+    "isolation_forest": {
+      "toutes": {
+        "alterees": 1474,
+        "evaluees": 1474,
+        "signalees": 147,
+        "part_signalee": 0.0997
+      },
+      "baisse": {
+        "alterees": 714,
+        "evaluees": 714,
+        "signalees": 33,
+        "part_signalee": 0.0462
+      },
+      "hausse": {
+        "alterees": 760,
+        "evaluees": 760,
+        "signalees": 114,
+        "part_signalee": 0.15
+      }
+    },
+    "heures_non_alterees_signalees": {
+      "regle_statistique": 0.0256,
+      "isolation_forest": 0.0165
+    }
+  },
+  "test_natif": {
+    "heures_test": 164688,
+    "heures_evaluees": 147372,
+    "heures_non_evaluees_par_motif": {
+      "heure_silencieuse": 9388,
+      "pm10_nul": 4816,
+      "valeur_hors_plage": 1765,
+      "trop_peu_de_releves": 1347
+    },
+    "regle_statistique": {
+      "heures_signalees": 3769,
+      "taux_signalement": 0.0256,
+      "emplacements_signales": 23,
+      "part_alertes_top10_emplacements": 0.9894,
+      "taux_selon_disponibilite": {
+        "0": 0.0021,
+        "1": 0.0276
+      },
+      "taux_selon_humidite_elevee": {
+        "False": 0.0082,
+        "True": 0.0346
+      }
+    },
+    "isolation_forest": {
+      "heures_signalees": 2432,
+      "taux_signalement": 0.0165,
+      "emplacements_signales": 23,
+      "part_alertes_top10_emplacements": 0.9852,
+      "taux_selon_disponibilite": {
+        "0": 0.1389,
+        "1": 0.0061
+      },
+      "taux_selon_humidite_elevee": {
+        "False": 0.0106,
+        "True": 0.0196
+      }
+    },
+    "accord": {
+      "les_deux": 91,
+      "regle_seule": 3678,
+      "iforest_seul": 2341,
+      "aucune": 141262
+    }
+  },
+  "controles": {
+    "seuils_figes_avant_evaluation": {
+      "ok": true,
+      "seuils_du": "2026-12-11T18:57:43+00:00"
+    },
+    "meme_version_de_modele": {
+      "ok": true,
+      "model_version": "v1-42b062200c2f"
+    },
+    "rejeu_injecte_couvre_le_test": {
+      "ok": true,
+      "injecte": 164688,
+      "natif": 164688
+    },
+    "chaque_alteration_a_sa_ligne_gold": {
+      "ok": true,
+      "sans_ligne": 0
+    }
+  }
+}

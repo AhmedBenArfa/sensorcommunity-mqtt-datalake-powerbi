@@ -94,6 +94,50 @@ sur le test des 12 mois, seuils figés avant.
 - **Les deux méthodes se complètent** : la règle repère les capteurs trop bas, Isolation
   Forest les capteurs trop hauts et les heures incomplètes.
 
+## Évaluation sur les 12 mois (2026-12-11)
+
+Test : 2026-09-19 → 2026-11-30, 164 688 lignes, 147 372 heures évaluables. Seuils figés le
+2026-12-11 à 18:57 UTC, avant toute lecture du test (contrôle OK). Rejeux à travers Kafka :
+`natif_v1` (export) et `injecte_v1` (164 688 messages confirmés, 164 688 lignes en Gold).
+
+**Injections** (script 13) : 1 474 heures altérées (1,0 % des heures évaluables du test), 760 en
+hausse (× 5) et 714 en baisse (÷ 10) ; aucune colonne révélatrice ; tirage reproductible.
+
+**Altérations retrouvées** (part des heures altérées signalées) :
+
+| Méthode | Toutes | Hausse × 5 | Baisse ÷ 10 |
+| --- | --- | --- | --- |
+| Règle statistique | 23,3 % (344 / 1 474) | 28,3 % (215 / 760) | 18,1 % (129 / 714) |
+| Isolation Forest | 10,0 % (147 / 1 474) | 15,0 % (114 / 760) | 4,6 % (33 / 714) |
+
+**Test natif** :
+
+| Indicateur | Règle statistique | Isolation Forest |
+| --- | --- | --- |
+| Heures signalées / évaluées | 3 769 (2,56 %) | 2 432 (1,65 %) |
+| Emplacements signalés au moins une fois | 23 | 23 |
+| Part des alertes portée par les 10 emplacements les plus signalés | 98,9 % | 98,5 % |
+| Taux si l'heure est disponible / non disponible | 2,76 % / 0,21 % | 0,61 % / 13,89 % |
+| Taux avec / sans drapeau d'humidité élevée | 3,46 % / 0,82 % | 1,96 % / 1,06 % |
+
+Accord sur le test natif : 91 heures signalées par les deux méthodes, 3 678 par la règle seule,
+2 341 par l'Isolation Forest seule, 141 262 par aucune.
+
+Lecture (descriptive, sans étiquette) :
+
+- La charge réelle de la règle (2,56 %) dépasse le budget de 2 % fixé sur la validation : la
+  validation couvre l'été, le test l'automne. Les seuils ne sont pas réajustés.
+- Les alertes sont très concentrées : une dizaine d'emplacements portent presque toutes les
+  alertes de chaque méthode, ce qui oriente vers quelques capteurs à vérifier plutôt qu'un
+  bruit diffus.
+- L'Isolation Forest signale surtout des heures non disponibles (13,89 %) : elle réagit à la
+  complétude, que la règle statistique ne regarde pas.
+- Les deux méthodes ne désignent presque jamais les mêmes heures (91 en commun).
+
+`results/cas_examines.csv` : les 10 emplacements les plus signalés et 10 tirés au hasard
+(graine 42), colonnes `classement` et `commentaire` à remplir après examen des séries.
+`run_checks.py` : 15 OK, 0 échec, 0 sans données.
+
 ## Ensuite
 
 Le **modèle retenu** pour l'export principal (point ouvert 9) sera choisi par Ahmed au vu du

@@ -1,0 +1,34 @@
+{
+  "heures_test": 164688,
+  "heures_evaluables_test": 147372,
+  "heures_alterees": 1474,
+  "par_type": {
+    "hausse": 760,
+    "baisse": 714
+  },
+  "facteurs": {
+    "hausse": 5,
+    "baisse": "1/10"
+  },
+  "graine": 42,
+  "controles": {
+    "seulement_des_heures_de_test": {
+      "ok": true
+    },
+    "part_injectee_proche_de_la_cible": {
+      "ok": true,
+      "part": 0.01,
+      "cible": 0.01
+    },
+    "aucune_colonne_revelatrice": {
+      "ok": true,
+      "colonnes": []
+    },
+    "heures_non_tirees_identiques": {
+      "ok": true
+    },
+    "tirage_reproductible": {
+      "ok": true
+    }
+  }
+}
