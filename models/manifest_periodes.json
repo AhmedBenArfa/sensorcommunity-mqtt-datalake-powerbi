@@ -1,0 +1,69 @@
+{
+  "cree_le": "2026-12-11T18:57:00+00:00",
+  "regle": "decoupage chronologique par jour UTC entier ; parts visees sur les lignes de la table",
+  "parts_visees": {
+    "apprentissage": 0.6,
+    "validation": 0.2,
+    "test": 0.2
+  },
+  "coupures": {
+    "debut_validation": "2026-07-08",
+    "debut_test": "2026-09-19"
+  },
+  "periodes": {
+    "apprentissage": {
+      "premier_jour": "2025-12-01",
+      "dernier_jour": "2026-07-07",
+      "jours": 219,
+      "lignes": 494064,
+      "part_lignes": 0.6,
+      "heures_evaluables": 420254,
+      "part_heures_evaluables": 0.5958
+    },
+    "validation": {
+      "premier_jour": "2026-07-08",
+      "dernier_jour": "2026-09-18",
+      "jours": 73,
+      "lignes": 164688,
+      "part_lignes": 0.2,
+      "heures_evaluables": 137701,
+      "part_heures_evaluables": 0.1952
+    },
+    "test": {
+      "premier_jour": "2026-09-19",
+      "dernier_jour": "2026-11-30",
+      "jours": 73,
+      "lignes": 164688,
+      "part_lignes": 0.2,
+      "heures_evaluables": 147372,
+      "part_heures_evaluables": 0.2089
+    }
+  },
+  "empreinte_registre_sha256": "2733aa5a28b3ddb2456a69eba2f454c60da3f7dc73eb18ff84430823896faa9d",
+  "essai": false,
+  "tous_controles_ok": true,
+  "controles": {
+    "lignes_conservees": {
+      "ok": true,
+      "lignes": 823440
+    },
+    "chaque_ligne_a_une_periode": {
+      "ok": true
+    },
+    "aucun_jour_partage": {
+      "ok": true
+    },
+    "periodes_dans_l_ordre": {
+      "ok": true
+    },
+    "parts_proches_de_la_cible": {
+      "ok": true,
+      "ecarts": {
+        "apprentissage": 0.0,
+        "validation": 0.0,
+        "test": 0.0
+      },
+      "tolerance": 0.0027
+    }
+  }
+}

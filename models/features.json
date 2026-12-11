@@ -1,0 +1,60 @@
+{
+  "methode": "isolation_forest",
+  "cree_le": "2026-12-11T18:57:36+00:00",
+  "variables": {
+    "log_pm25": "ln(1 + pm25_median)",
+    "log_pm10": "ln(1 + pm10_median)",
+    "pm_ratio": "pm25_median / pm10_median",
+    "log_ratio_area": "ln((pm25_median + 1) / (area_pm25_median + 1))",
+    "completeness": "n_readings / releves attendus, plafonne a 1"
+  },
+  "humidite": "non utilisee (point ouvert 7b) ; lisible par le drapeau humidite_elevee",
+  "score": "score d'anomalie entre 0 et 1, plus haut = plus inhabituel (oppose de score_samples)",
+  "reglages": {
+    "n_estimators": 500,
+    "max_samples": 256,
+    "random_state": 42,
+    "scikit_learn": "1.9.1"
+  },
+  "periode_apprentissage": [
+    "2025-12-01 00:00:00+00:00",
+    "2026-07-07 23:00:00+00:00"
+  ],
+  "heures_apprentissage_evaluables": 420254,
+  "emplacements_apprentissage": 89,
+  "quantiles_score_apprentissage": {
+    "0.5": 0.4306,
+    "0.9": 0.5473,
+    "0.98": 0.6456,
+    "0.99": 0.6643
+  },
+  "stabilite_graine": {
+    "graine_comparee": 43,
+    "part_haut_classement": 0.02,
+    "heures_communes": 0.9548
+  },
+  "empreinte_registre_sha256": "2733aa5a28b3ddb2456a69eba2f454c60da3f7dc73eb18ff84430823896faa9d",
+  "essai": false,
+  "tous_controles_ok": true,
+  "controles": {
+    "variables_finies_sur_apprentissage": {
+      "ok": true,
+      "heures": 420254
+    },
+    "score_present_si_evaluable": {
+      "ok": true
+    },
+    "score_vide_si_non_evaluable": {
+      "ok": true
+    },
+    "score_entre_0_et_1": {
+      "ok": true
+    },
+    "entrainement_reproductible": {
+      "ok": true
+    },
+    "modele_relu_identique": {
+      "ok": true
+    }
+  }
+}

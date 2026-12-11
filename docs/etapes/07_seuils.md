@@ -70,6 +70,20 @@ deux, 172 par la règle seule, 172 par Isolation Forest seul. Elles se complète
 - Sur un mois, la règle statistique utilise la référence globale pour tous les capteurs
   (moins de 720 heures d'apprentissage) : ses seuils définitifs viendront des 12 mois.
 
+## Seuils définitifs (2026-12-11) — figés
+
+Validation : 137 701 heures évaluables (2026-07-08 → 2026-09-18). Contrôles OK : même registre
+que les modèles, test non lu, scores complets, part signalée égale au budget.
+
+| Méthode | Seuil | Heures signalées sur la validation |
+| --- | --- | --- |
+| Règle statistique | 9,0319 | 2 754 (2,00 %) |
+| Isolation Forest | 0,6355 | 2 754 (2,00 %) |
+
+Accord sur la validation : 537 heures signalées par les deux méthodes, 2 217 par la règle
+seule, 2 217 par l'Isolation Forest seule. Version des modèles : `v1-42b062200c2f`. Le fichier
+`models/thresholds.json` est committé et n'est plus modifié.
+
 ## Points clés
 
 - **Seuils fixés sur la validation, figés avant le test.**

@@ -386,17 +386,17 @@ Documentation PDF (une fiche par étape + dossier complet dans `docs/pdf/`) :
 | 1 | `common/api_client.py`, exploration de l'archive et de l'API, dictionnaire des données | ✅ |
 | 1 | `00_count_zones.py` : emplacements utilisables par ville candidate | ✅ |
 | 1 | `01_select_sensors.py`, zone Stuttgart, registre figé (94 emplacements) | ✅ |
-| 1 | `02_download_archive.py` : archive des 12 mois (en cours, plusieurs jours ; décembre 2025 à fin mars 2026 obtenus au 10 décembre 2026) | 🔶 |
+| 1 | `02_download_archive.py` : archive des 12 mois terminée le 2026-12-11 (61 757 fichiers sur 68 620 attendus, 6 863 jours sans donnée tracés, aucun échec) | ✅ |
 | 1 | `03_fetch_weather.py` : météo horaire des 12 mois (8 760 heures, aucune valeur absente) | ✅ |
-| 1 | `common/features.py`, `common/quality.py`, `04_prepare_observations.py`, conventions de calcul (essai validé, exécution complète après l'archive) | 🔶 |
-| 1 | `05_split_periods.py` (essai validé sur décembre 2025, exécution complète après l'archive) | 🔶 |
+| 1 | `common/features.py`, `common/quality.py`, `04_prepare_observations.py`, conventions de calcul : table des 12 mois, 823 440 lignes (94 × 8 760), 705 327 heures évaluables, tous contrôles OK | ✅ |
+| 1 | `05_split_periods.py` : 219 / 73 / 73 jours (apprentissage jusqu'au 2026-07-07, validation jusqu'au 2026-09-18, test jusqu'au 2026-11-30) | ✅ |
 | 2 | `common/quality.py`, publisher, subscriber jusqu'à Silver | ✅ |
 | 2 | Tests parcours, doublon, message invalide, coupure, reprise à travers Mosquitto | ✅ |
 | 2 | `10_collector_live.py` : direct jusqu'à Bronze et Silver (94 lignes par heure, environ 12 min après la fin de l'heure) | ✅ |
-| 2 | `common/detectors.py`, `06_fit_stat_rule.py` (essai validé sur décembre 2025, apprentissage définitif après l'archive) | 🔶 |
+| 2 | `common/detectors.py`, `06_fit_stat_rule.py` : apprentissage définitif sur 420 254 heures (170 références par capteur, 8 globales) | ✅ |
 | 2 | Journée complète du direct (2026-12-08 UTC, 24 heures en Silver) ; `15_measure_pipeline.py` : réconciliation direct / archive du 2026-12-08 : archive en UTC, 99,6 % des relevés captés en direct, aucun inventé | ✅ |
-| 3 | `07_fit_iforest.py` (essai validé sur décembre 2025, entraînement définitif après l'archive) | 🔶 |
-| 3 | `08_calibrate_thresholds.py` : seuils sur la validation, gel vérifié (essai validé sur décembre 2025) | 🔶 |
+| 3 | `07_fit_iforest.py` : entraînement définitif sur 420 254 heures, reproductible | ✅ |
+| 3 | `08_calibrate_thresholds.py` : seuils figés le 2026-12-11 sur la validation (2,00 % signalé par chaque méthode, modèles `v1-42b062200c2f`) | ✅ |
 | 3 | Gold dans le subscriber : scores et décisions au fil de l'eau, garde-fous sur les modèles (essai validé : décembre rejoué à travers Mosquitto, scores identiques au calcul hors ligne) | ✅ |
 | 3 | `12_export_gold.py` : exports en étoile pour Power BI, 9 contrôles, idempotent (essai validé sur décembre 2025) | 🔶 |
 | 3 | `13_inject_alterations.py`, rejeu injecté, `14_evaluate.py` : altérations retrouvées, charge, accord, concentration, cas à examiner (essai validé sur décembre 2025) | 🔶 |

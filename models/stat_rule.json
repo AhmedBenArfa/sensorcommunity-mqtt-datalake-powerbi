@@ -1,0 +1,1239 @@
+{
+  "methode": "regle_statistique",
+  "cree_le": "2026-12-11T18:57:04+00:00",
+  "formule": "score = max( |log_ratio_area - mediane_capteur| / (1,4826 x MAD_capteur), |pm_ratio - mediane_capteur| / (1,4826 x MAD_capteur) ) ; references apprises sur les heures evaluables d'apprentissage ; reference globale si moins de min_sensor_hours heures ou dispersion nulle ; score vide si heure non evaluable",
+  "variables": [
+    "log_ratio_area",
+    "pm_ratio"
+  ],
+  "facteur_mad_ecart_type": 1.4826,
+  "min_sensor_hours": 720,
+  "periode_apprentissage": [
+    "2025-12-01 00:00:00+00:00",
+    "2026-07-07 23:00:00+00:00"
+  ],
+  "heures_apprentissage_evaluables": 420254,
+  "references_par_source": {
+    "capteur": 170,
+    "global": 8
+  },
+  "motifs_de_repli": {
+    "dispersion_nulle": 6,
+    "heures_insuffisantes": 2
+  },
+  "emplacements_sans_heure_apprentissage": [
+    65,
+    7083,
+    93746,
+    94919,
+    94927
+  ],
+  "quantiles_score_apprentissage": {
+    "0.5": 1.082,
+    "0.9": 2.148,
+    "0.98": 4.429,
+    "0.99": 7.362
+  },
+  "empreinte_registre_sha256": "2733aa5a28b3ddb2456a69eba2f454c60da3f7dc73eb18ff84430823896faa9d",
+  "essai": false,
+  "tous_controles_ok": true,
+  "controles": {
+    "reference_pour_chaque_emplacement": {
+      "ok": true,
+      "emplacements": 94,
+      "sans_heure_apprentissage": 5
+    },
+    "aucune_dispersion_nulle": {
+      "ok": true
+    },
+    "score_present_si_evaluable": {
+      "ok": true
+    },
+    "score_vide_si_non_evaluable": {
+      "ok": true
+    },
+    "score_positif_et_fini": {
+      "ok": true
+    },
+    "apprentissage_reproductible": {
+      "ok": true
+    }
+  },
+  "global": {
+    "log_ratio_area": {
+      "median": 0.0,
+      "mad": 0.28055954531745186
+    },
+    "pm_ratio": {
+      "median": 0.607269739572095,
+      "mad": 0.17732369260028966
+    }
+  },
+  "capteurs": {
+    "68": {
+      "heures_apprentissage": 5236,
+      "log_ratio_area": {
+        "median": 0.6639788968351297,
+        "mad": 0.10918500047557067,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.6518160793370148,
+        "mad": 0.10238889458808731,
+        "source": "capteur"
+      }
+    },
+    "132": {
+      "heures_apprentissage": 4959,
+      "log_ratio_area": {
+        "median": 0.36078848326452456,
+        "mad": 0.12668977650447483,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.5636363636363636,
+        "mad": 0.09425837320574171,
+        "source": "capteur"
+      }
+    },
+    "156": {
+      "heures_apprentissage": 4094,
+      "log_ratio_area": {
+        "median": 1.1473082944832738,
+        "mad": 1.0490119960959605,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.9490557111512026,
+        "mad": 0.0022251949436389307,
+        "source": "capteur"
+      }
+    },
+    "198": {
+      "heures_apprentissage": 5254,
+      "log_ratio_area": {
+        "median": 0.04879016416943204,
+        "mad": 0.08314939656367942,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.47175510272705873,
+        "mad": 0.08148082472232512,
+        "source": "capteur"
+      }
+    },
+    "322": {
+      "heures_apprentissage": 5243,
+      "log_ratio_area": {
+        "median": 0.42169264472992113,
+        "mad": 0.138936690614196,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.32712871287128714,
+        "mad": 0.1325634954799828,
+        "source": "capteur"
+      }
+    },
+    "347": {
+      "heures_apprentissage": 4267,
+      "log_ratio_area": {
+        "median": 0.9547734623700795,
+        "mad": 0.22615957549454002,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.9399785637727759,
+        "mad": 0.01006559996150691,
+        "source": "capteur"
+      }
+    },
+    "368": {
+      "heures_apprentissage": 5247,
+      "log_ratio_area": {
+        "median": 0.23180161405732438,
+        "mad": 0.15446808976485418,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.7558139534883721,
+        "mad": 0.09280658673985265,
+        "source": "capteur"
+      }
+    },
+    "378": {
+      "heures_apprentissage": 5059,
+      "log_ratio_area": {
+        "median": 0.0,
+        "mad": 0.08100378415308687,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.44654939106901215,
+        "mad": 0.07069198824133271,
+        "source": "capteur"
+      }
+    },
+    "460": {
+      "heures_apprentissage": 5254,
+      "log_ratio_area": {
+        "median": -0.998716550068971,
+        "mad": 0.4294479443514559,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.8695652173913044,
+        "mad": 0.13043478260869557,
+        "source": "capteur"
+      }
+    },
+    "534": {
+      "heures_apprentissage": 3896,
+      "log_ratio_area": {
+        "median": -0.1823215567939546,
+        "mad": 0.1876443568910962,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.3438926327560584,
+        "mad": 0.1311266753092499,
+        "source": "capteur"
+      }
+    },
+    "662": {
+      "heures_apprentissage": 5246,
+      "log_ratio_area": {
+        "median": 0.3194593577039748,
+        "mad": 0.12420534269352795,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.7834880109558222,
+        "mad": 0.08160775082342464,
+        "source": "capteur"
+      }
+    },
+    "855": {
+      "heures_apprentissage": 4778,
+      "log_ratio_area": {
+        "median": 0.24669572138591603,
+        "mad": 0.1270562837090432,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.43531267396548523,
+        "mad": 0.058940279263709455,
+        "source": "capteur"
+      }
+    },
+    "1255": {
+      "heures_apprentissage": 5242,
+      "log_ratio_area": {
+        "median": -0.08815145049280888,
+        "mad": 0.18651989594262297,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.7259953161592507,
+        "mad": 0.07558433132994125,
+        "source": "capteur"
+      }
+    },
+    "1544": {
+      "heures_apprentissage": 5252,
+      "log_ratio_area": {
+        "median": 0.05151826626986112,
+        "mad": 0.12832526521770646,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.7751425202557252,
+        "mad": 0.10635046894871902,
+        "source": "capteur"
+      }
+    },
+    "2243": {
+      "heures_apprentissage": 5253,
+      "log_ratio_area": {
+        "median": -0.0697333380146752,
+        "mad": 0.12157649743822603,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.749788672865596,
+        "mad": 0.10802818156569838,
+        "source": "capteur"
+      }
+    },
+    "2267": {
+      "heures_apprentissage": 5246,
+      "log_ratio_area": {
+        "median": 0.4672581114464167,
+        "mad": 0.13779337086178153,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.8507230565678605,
+        "mad": 0.06716020045194959,
+        "source": "capteur"
+      }
+    },
+    "2331": {
+      "heures_apprentissage": 5057,
+      "log_ratio_area": {
+        "median": 0.09097177820572659,
+        "mad": 0.10836384470746822,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.5416666666666667,
+        "mad": 0.07969255663430408,
+        "source": "capteur"
+      }
+    },
+    "2582": {
+      "heures_apprentissage": 5235,
+      "log_ratio_area": {
+        "median": 0.24660598061088526,
+        "mad": 0.11662566171144007,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.7408163265306121,
+        "mad": 0.10445269016697567,
+        "source": "capteur"
+      }
+    },
+    "2990": {
+      "heures_apprentissage": 5242,
+      "log_ratio_area": {
+        "median": -0.1945004013951326,
+        "mad": 0.14829386772753267,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.8974679487179488,
+        "mad": 0.07877533885090565,
+        "source": "capteur"
+      }
+    },
+    "3924": {
+      "heures_apprentissage": 5254,
+      "log_ratio_area": {
+        "median": -0.4331755948972464,
+        "mad": 0.21996723460027504,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.8,
+        "mad": 0.09727527374586192,
+        "source": "capteur"
+      }
+    },
+    "4130": {
+      "heures_apprentissage": 5173,
+      "log_ratio_area": {
+        "median": 0.05129329438755048,
+        "mad": 0.07738840517040232,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.6449838187702266,
+        "mad": 0.10394233598117097,
+        "source": "capteur"
+      }
+    },
+    "4255": {
+      "heures_apprentissage": 4901,
+      "log_ratio_area": {
+        "median": -0.2666286632539486,
+        "mad": 0.11580577351936491,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.312,
+        "mad": 0.05489245982694685,
+        "source": "capteur"
+      }
+    },
+    "4266": {
+      "heures_apprentissage": 5246,
+      "log_ratio_area": {
+        "median": 0.5454241107395381,
+        "mad": 0.11781935103782917,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.8130425013107414,
+        "mad": 0.083334893122532,
+        "source": "capteur"
+      }
+    },
+    "4477": {
+      "heures_apprentissage": 5243,
+      "log_ratio_area": {
+        "median": -0.23901690047049984,
+        "mad": 0.10998159596989349,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.622568093385214,
+        "mad": 0.08124961613358905,
+        "source": "capteur"
+      }
+    },
+    "4504": {
+      "heures_apprentissage": 3269,
+      "log_ratio_area": {
+        "median": 0.20157937339836926,
+        "mad": 0.35704584288914765,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.031367081990067096,
+        "mad": 0.009593022867801344,
+        "source": "capteur"
+      }
+    },
+    "5201": {
+      "heures_apprentissage": 3787,
+      "log_ratio_area": {
+        "median": -1.372660169844087,
+        "mad": 0.5413050487757173,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.607269739572095,
+        "mad": 0.17732369260028966,
+        "source": "global",
+        "motif_repli": "dispersion_nulle"
+      }
+    },
+    "5256": {
+      "heures_apprentissage": 5254,
+      "log_ratio_area": {
+        "median": -0.975738190517575,
+        "mad": 0.47530024158861917,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.607269739572095,
+        "mad": 0.17732369260028966,
+        "source": "global",
+        "motif_repli": "dispersion_nulle"
+      }
+    },
+    "5655": {
+      "heures_apprentissage": 4435,
+      "log_ratio_area": {
+        "median": 0.1082506910800596,
+        "mad": 0.11262011213302801,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.5666666666666667,
+        "mad": 0.07886178861788612,
+        "source": "capteur"
+      }
+    },
+    "5689": {
+      "heures_apprentissage": 3917,
+      "log_ratio_area": {
+        "median": -1.2579443272373654,
+        "mad": 0.5203453841065864,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.607269739572095,
+        "mad": 0.17732369260028966,
+        "source": "global",
+        "motif_repli": "dispersion_nulle"
+      }
+    },
+    "5712": {
+      "heures_apprentissage": 5106,
+      "log_ratio_area": {
+        "median": 2.647262999777987,
+        "mad": 0.8498729490913209,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.22402925126738193,
+        "mad": 0.026075397823238547,
+        "source": "capteur"
+      }
+    },
+    "5865": {
+      "heures_apprentissage": 3706,
+      "log_ratio_area": {
+        "median": 0.01054787623739244,
+        "mad": 0.07768717907502087,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.625,
+        "mad": 0.09938358033789135,
+        "source": "capteur"
+      }
+    },
+    "6026": {
+      "heures_apprentissage": 4921,
+      "log_ratio_area": {
+        "median": -0.835321669340488,
+        "mad": 0.6055335753076097,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.607269739572095,
+        "mad": 0.17732369260028966,
+        "source": "global",
+        "motif_repli": "dispersion_nulle"
+      }
+    },
+    "6804": {
+      "heures_apprentissage": 5191,
+      "log_ratio_area": {
+        "median": 0.0,
+        "mad": 0.10680351735121904,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.641025641025641,
+        "mad": 0.09444292362441842,
+        "source": "capteur"
+      }
+    },
+    "7432": {
+      "heures_apprentissage": 5197,
+      "log_ratio_area": {
+        "median": 1.0202589744215944,
+        "mad": 0.46428259442790554,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.9313338595106552,
+        "mad": 0.015111638119676418,
+        "source": "capteur"
+      }
+    },
+    "7778": {
+      "heures_apprentissage": 2750,
+      "log_ratio_area": {
+        "median": -1.4293515441959994,
+        "mad": 0.47271921884661594,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.95,
+        "mad": 0.050000000000000044,
+        "source": "capteur"
+      }
+    },
+    "9100": {
+      "heures_apprentissage": 5250,
+      "log_ratio_area": {
+        "median": -0.2536573528976592,
+        "mad": 0.17349421190551775,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.6470588235294118,
+        "mad": 0.13071895424836588,
+        "source": "capteur"
+      }
+    },
+    "9199": {
+      "heures_apprentissage": 5248,
+      "log_ratio_area": {
+        "median": 0.026668247082161273,
+        "mad": 0.08854410790946274,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.4192756005247523,
+        "mad": 0.10259622738363999,
+        "source": "capteur"
+      }
+    },
+    "9211": {
+      "heures_apprentissage": 5251,
+      "log_ratio_area": {
+        "median": 0.05751465142678105,
+        "mad": 0.10941502159958957,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.4748795595320028,
+        "mad": 0.08751692216936541,
+        "source": "capteur"
+      }
+    },
+    "9340": {
+      "heures_apprentissage": 5252,
+      "log_ratio_area": {
+        "median": 0.32018311924760273,
+        "mad": 0.09000504454537415,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.8063091792179757,
+        "mad": 0.08711425560740632,
+        "source": "capteur"
+      }
+    },
+    "9763": {
+      "heures_apprentissage": 5218,
+      "log_ratio_area": {
+        "median": -0.3034813330569155,
+        "mad": 0.19370769671548133,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.7110688635403465,
+        "mad": 0.12411770006978373,
+        "source": "capteur"
+      }
+    },
+    "9999": {
+      "heures_apprentissage": 5247,
+      "log_ratio_area": {
+        "median": -0.5037882970454146,
+        "mad": 0.20493292399550833,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.8111111111111111,
+        "mad": 0.0954495250717915,
+        "source": "capteur"
+      }
+    },
+    "10330": {
+      "heures_apprentissage": 5244,
+      "log_ratio_area": {
+        "median": -0.023867096105765494,
+        "mad": 0.08946298389640825,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.5106789569310992,
+        "mad": 0.09265607580824975,
+        "source": "capteur"
+      }
+    },
+    "11067": {
+      "heures_apprentissage": 4362,
+      "log_ratio_area": {
+        "median": -0.1941560144409575,
+        "mad": 0.13699760060100888,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.5598538892411753,
+        "mad": 0.059121390499488224,
+        "source": "capteur"
+      }
+    },
+    "11220": {
+      "heures_apprentissage": 4824,
+      "log_ratio_area": {
+        "median": -1.1470954883933282,
+        "mad": 0.4539483078333829,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.8818714510088196,
+        "mad": 0.11812854899118042,
+        "source": "capteur"
+      }
+    },
+    "11993": {
+      "heures_apprentissage": 5088,
+      "log_ratio_area": {
+        "median": 0.07485812197382971,
+        "mad": 0.10113949836821248,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.48297411588173106,
+        "mad": 0.11673017136791028,
+        "source": "capteur"
+      }
+    },
+    "12941": {
+      "heures_apprentissage": 5250,
+      "log_ratio_area": {
+        "median": 0.02396795291639788,
+        "mad": 0.10717919649880238,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.6484611742424242,
+        "mad": 0.11240839097496713,
+        "source": "capteur"
+      }
+    },
+    "13429": {
+      "heures_apprentissage": 5096,
+      "log_ratio_area": {
+        "median": 0.09827240233981771,
+        "mad": 0.17528700906974518,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.5216523128212252,
+        "mad": 0.08774432845301311,
+        "source": "capteur"
+      }
+    },
+    "13998": {
+      "heures_apprentissage": 4736,
+      "log_ratio_area": {
+        "median": 0.060690415618753636,
+        "mad": 0.19280448269877765,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.5562891168289291,
+        "mad": 0.13163257274695,
+        "source": "capteur"
+      }
+    },
+    "15572": {
+      "heures_apprentissage": 4302,
+      "log_ratio_area": {
+        "median": -0.4234367878922157,
+        "mad": 0.17216266584261378,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.6391954720032342,
+        "mad": 0.14108715309468284,
+        "source": "capteur"
+      }
+    },
+    "16733": {
+      "heures_apprentissage": 5091,
+      "log_ratio_area": {
+        "median": -0.5202179967305032,
+        "mad": 0.21204760042491355,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.504,
+        "mad": 0.10091119691119693,
+        "source": "capteur"
+      }
+    },
+    "17854": {
+      "heures_apprentissage": 5037,
+      "log_ratio_area": {
+        "median": 0.27431183788860924,
+        "mad": 0.2255216737191772,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.6041196388261851,
+        "mad": 0.13047751757191917,
+        "source": "capteur"
+      }
+    },
+    "18644": {
+      "heures_apprentissage": 5254,
+      "log_ratio_area": {
+        "median": -0.5797351549743928,
+        "mad": 0.14532060668239213,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.5952607306310942,
+        "mad": 0.09189647394984901,
+        "source": "capteur"
+      }
+    },
+    "23130": {
+      "heures_apprentissage": 4443,
+      "log_ratio_area": {
+        "median": 0.020525235944730852,
+        "mad": 0.18561930144371994,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.533678756476684,
+        "mad": 0.1446357347874475,
+        "source": "capteur"
+      }
+    },
+    "23955": {
+      "heures_apprentissage": 4301,
+      "log_ratio_area": {
+        "median": 0.2769099754698698,
+        "mad": 0.12531935984885334,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.6876122082585278,
+        "mad": 0.1199279973834444,
+        "source": "capteur"
+      }
+    },
+    "26359": {
+      "heures_apprentissage": 4822,
+      "log_ratio_area": {
+        "median": 2.0837078772850703,
+        "mad": 0.634431956595041,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.9319947237914904,
+        "mad": 0.01309273927022625,
+        "source": "capteur"
+      }
+    },
+    "26430": {
+      "heures_apprentissage": 4976,
+      "log_ratio_area": {
+        "median": -0.7331267150472225,
+        "mad": 0.5420714782845133,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.1956521739130435,
+        "mad": 0.0031388049290862474,
+        "source": "capteur"
+      }
+    },
+    "26535": {
+      "heures_apprentissage": 5099,
+      "log_ratio_area": {
+        "median": 0.07150719045366451,
+        "mad": 0.18273282556388887,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.4995633187772926,
+        "mad": 0.12169271987005043,
+        "source": "capteur"
+      }
+    },
+    "26881": {
+      "heures_apprentissage": 4431,
+      "log_ratio_area": {
+        "median": 0.19214160297493021,
+        "mad": 0.16580118636052188,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.5698324022346368,
+        "mad": 0.12983240223463688,
+        "source": "capteur"
+      }
+    },
+    "28402": {
+      "heures_apprentissage": 4997,
+      "log_ratio_area": {
+        "median": 0.08771734242664507,
+        "mad": 0.16958121250481806,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.457252641690682,
+        "mad": 0.09330915606212709,
+        "source": "capteur"
+      }
+    },
+    "29792": {
+      "heures_apprentissage": 1846,
+      "log_ratio_area": {
+        "median": -0.2009601310708124,
+        "mad": 0.0867219413809685,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.4872338113863537,
+        "mad": 0.15390047805302035,
+        "source": "capteur"
+      }
+    },
+    "30568": {
+      "heures_apprentissage": 5192,
+      "log_ratio_area": {
+        "median": -0.646080262781351,
+        "mad": 0.277588742987238,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.8800000000000001,
+        "mad": 0.10716925650840342,
+        "source": "capteur"
+      }
+    },
+    "32052": {
+      "heures_apprentissage": 5216,
+      "log_ratio_area": {
+        "median": -0.24887441076328773,
+        "mad": 0.09888956109827589,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.45419815494408267,
+        "mad": 0.0759369722170668,
+        "source": "capteur"
+      }
+    },
+    "34544": {
+      "heures_apprentissage": 4737,
+      "log_ratio_area": {
+        "median": 0.1010032102888704,
+        "mad": 0.13959019905739195,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.5263157894736842,
+        "mad": 0.10758300710453816,
+        "source": "capteur"
+      }
+    },
+    "35515": {
+      "heures_apprentissage": 5248,
+      "log_ratio_area": {
+        "median": 0.37094402358849543,
+        "mad": 0.10456216568151205,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.6779887529144568,
+        "mad": 0.12168069513544927,
+        "source": "capteur"
+      }
+    },
+    "36212": {
+      "heures_apprentissage": 4922,
+      "log_ratio_area": {
+        "median": 0.2932765911286202,
+        "mad": 0.08995338289036417,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.7993370679054516,
+        "mad": 0.0924386447882587,
+        "source": "capteur"
+      }
+    },
+    "38886": {
+      "heures_apprentissage": 4555,
+      "log_ratio_area": {
+        "median": 0.06276569554978752,
+        "mad": 0.123516262460264,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.5509259259259259,
+        "mad": 0.11533620999640415,
+        "source": "capteur"
+      }
+    },
+    "38887": {
+      "heures_apprentissage": 5238,
+      "log_ratio_area": {
+        "median": -0.11198933903858298,
+        "mad": 0.31674131268259464,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.7368421052631579,
+        "mad": 0.1088982221848604,
+        "source": "capteur"
+      }
+    },
+    "41125": {
+      "heures_apprentissage": 5237,
+      "log_ratio_area": {
+        "median": -0.9808292530117262,
+        "mad": 0.5134331871730713,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.607269739572095,
+        "mad": 0.17732369260028966,
+        "source": "global",
+        "motif_repli": "dispersion_nulle"
+      }
+    },
+    "45266": {
+      "heures_apprentissage": 4433,
+      "log_ratio_area": {
+        "median": 0.2106884574952291,
+        "mad": 0.25101636893581136,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.08531701890989989,
+        "mad": 0.0324868716796133,
+        "source": "capteur"
+      }
+    },
+    "49794": {
+      "heures_apprentissage": 5253,
+      "log_ratio_area": {
+        "median": -0.11778303565638351,
+        "mad": 0.11421013093480872,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.42016806722689076,
+        "mad": 0.08731179468335099,
+        "source": "capteur"
+      }
+    },
+    "57944": {
+      "heures_apprentissage": 5251,
+      "log_ratio_area": {
+        "median": 0.49052035760524515,
+        "mad": 0.1935299441078695,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.5337281153450051,
+        "mad": 0.0729385513216616,
+        "source": "capteur"
+      }
+    },
+    "59977": {
+      "heures_apprentissage": 3048,
+      "log_ratio_area": {
+        "median": -1.001411603182636,
+        "mad": 0.35478443825758343,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.607269739572095,
+        "mad": 0.17732369260028966,
+        "source": "global",
+        "motif_repli": "dispersion_nulle"
+      }
+    },
+    "64752": {
+      "heures_apprentissage": 5241,
+      "log_ratio_area": {
+        "median": 0.0003428767391727517,
+        "mad": 0.17024191353457022,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.40822784810126583,
+        "mad": 0.08264645275242866,
+        "source": "capteur"
+      }
+    },
+    "66710": {
+      "heures_apprentissage": 4320,
+      "log_ratio_area": {
+        "median": 0.10670029532864837,
+        "mad": 0.14103612399021803,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.49843254026750006,
+        "mad": 0.0618477923442462,
+        "source": "capteur"
+      }
+    },
+    "66927": {
+      "heures_apprentissage": 5243,
+      "log_ratio_area": {
+        "median": 0.07034272255516617,
+        "mad": 0.1097724439650345,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.7234125438254772,
+        "mad": 0.10992078950785622,
+        "source": "capteur"
+      }
+    },
+    "78840": {
+      "heures_apprentissage": 2530,
+      "log_ratio_area": {
+        "median": -0.1899970934231554,
+        "mad": 0.1099173189360314,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.46945578798233184,
+        "mad": 0.06891082885426647,
+        "source": "capteur"
+      }
+    },
+    "80035": {
+      "heures_apprentissage": 5105,
+      "log_ratio_area": {
+        "median": -0.026317308317373417,
+        "mad": 0.09582051408434705,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.5495726495726496,
+        "mad": 0.08883794645384047,
+        "source": "capteur"
+      }
+    },
+    "80617": {
+      "heures_apprentissage": 5210,
+      "log_ratio_area": {
+        "median": -0.2688122158574693,
+        "mad": 0.1921530853122354,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.6227106227106227,
+        "mad": 0.06327006327006324,
+        "source": "capteur"
+      }
+    },
+    "80975": {
+      "heures_apprentissage": 5254,
+      "log_ratio_area": {
+        "median": -0.0953101798043249,
+        "mad": 0.10674828171716237,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.4204142918428633,
+        "mad": 0.05824081914644885,
+        "source": "capteur"
+      }
+    },
+    "82981": {
+      "heures_apprentissage": 4973,
+      "log_ratio_area": {
+        "median": -0.25408835516363126,
+        "mad": 0.10136726814596742,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.42687747035573126,
+        "mad": 0.07295823045074307,
+        "source": "capteur"
+      }
+    },
+    "83053": {
+      "heures_apprentissage": 5176,
+      "log_ratio_area": {
+        "median": 0.29824477805874083,
+        "mad": 0.12640932183508324,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.7637697885166951,
+        "mad": 0.09268253912580887,
+        "source": "capteur"
+      }
+    },
+    "83350": {
+      "heures_apprentissage": 5206,
+      "log_ratio_area": {
+        "median": -0.4349027446464655,
+        "mad": 0.15807362759107713,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.4477611940298507,
+        "mad": 0.06099543731122678,
+        "source": "capteur"
+      }
+    },
+    "83354": {
+      "heures_apprentissage": 801,
+      "log_ratio_area": {
+        "median": -0.12136085700426735,
+        "mad": 0.0778424867639339,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.4615384615384615,
+        "mad": 0.1261726078799249,
+        "source": "capteur"
+      }
+    },
+    "86502": {
+      "heures_apprentissage": 4730,
+      "log_ratio_area": {
+        "median": 0.2194157390259539,
+        "mad": 0.15935149828330383,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.5177774813629155,
+        "mad": 0.1128928873025053,
+        "source": "capteur"
+      }
+    },
+    "88799": {
+      "heures_apprentissage": 5254,
+      "log_ratio_area": {
+        "median": 0.20230031817543606,
+        "mad": 0.09998055369749745,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.5012435311647923,
+        "mad": 0.06303947062332876,
+        "source": "capteur"
+      }
+    },
+    "89728": {
+      "heures_apprentissage": 4798,
+      "log_ratio_area": {
+        "median": -0.11174769778405899,
+        "mad": 0.12081507544664241,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.5023978339184507,
+        "mad": 0.10531370030194181,
+        "source": "capteur"
+      }
+    },
+    "90796": {
+      "heures_apprentissage": 3769,
+      "log_ratio_area": {
+        "median": -0.05129329438755058,
+        "mad": 0.1135146799136957,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.5281483891962252,
+        "mad": 0.08697191860798986,
+        "source": "capteur"
+      }
+    },
+    "93185": {
+      "heures_apprentissage": 226,
+      "log_ratio_area": {
+        "median": 0.0,
+        "mad": 0.28055954531745186,
+        "source": "global",
+        "motif_repli": "heures_insuffisantes"
+      },
+      "pm_ratio": {
+        "median": 0.607269739572095,
+        "mad": 0.17732369260028966,
+        "source": "global",
+        "motif_repli": "heures_insuffisantes"
+      }
+    },
+    "93205": {
+      "heures_apprentissage": 5013,
+      "log_ratio_area": {
+        "median": -0.11883400790235839,
+        "mad": 0.15293827405118865,
+        "source": "capteur"
+      },
+      "pm_ratio": {
+        "median": 0.7723156532988357,
+        "mad": 0.08733346950818188,
+        "source": "capteur"
+      }
+    }
+  }
+}

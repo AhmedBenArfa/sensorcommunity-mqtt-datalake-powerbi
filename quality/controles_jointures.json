@@ -1,0 +1,87 @@
+{
+  "cree_le": "2026-12-11T18:56:54+00:00",
+  "periode": [
+    "2025-12-01",
+    "2026-11-30"
+  ],
+  "fuseau_archive": "UTC suppose, a confirmer par la reconciliation direct / archive",
+  "tous_controles_ok": true,
+  "effectifs": {
+    "emplacements": 94,
+    "heures_par_emplacement": 8760,
+    "lignes": 823440,
+    "heures_silencieuses": 77302,
+    "heures_sans_climat": 109331,
+    "heures_evaluables": 705327,
+    "motifs": {
+      "eligible": 705327,
+      "heure_silencieuse": 77302,
+      "pm10_nul": 24664,
+      "trop_peu_de_releves": 7230,
+      "valeur_hors_plage": 8909,
+      "voisinage_insuffisant": 8
+    },
+    "heures_disponibles": 684347,
+    "particules": {
+      "fichiers_lus": 31427,
+      "releves_bruts": 19305215,
+      "doublons_exacts_retires": 2934,
+      "valeurs_illisibles": 0,
+      "releves_hors_periode": 0,
+      "capteurs_sans_fichier": 0
+    },
+    "climat": {
+      "fichiers_lus": 30330,
+      "releves_bruts": 18617280,
+      "doublons_exacts_retires": 2390,
+      "valeurs_illisibles": 89598,
+      "releves_hors_periode": 0,
+      "capteurs_sans_fichier": 0
+    }
+  },
+  "controles": {
+    "agregat_particules_conserve_releves": {
+      "ok": true,
+      "releves": 19302281,
+      "somme_n_readings": 19302281
+    },
+    "agregat_climat_conserve_releves": {
+      "ok": true,
+      "releves": 18614890,
+      "somme_n_readings": 18614890
+    },
+    "cle_capteur_heure_unique_particules": {
+      "ok": true
+    },
+    "cle_capteur_heure_unique_climat": {
+      "ok": true
+    },
+    "releves_particules_conserves": {
+      "ok": true,
+      "agregat": 19302281,
+      "table": 19302281
+    },
+    "releves_climat_conserves": {
+      "ok": true,
+      "agregat": 18614890,
+      "table": 18614890
+    },
+    "heures_particules_toutes_dans_calendrier": {
+      "ok": true,
+      "agregat": 746138,
+      "table": 746138
+    },
+    "lignes_egales_emplacements_x_heures": {
+      "ok": true,
+      "lignes": 823440,
+      "attendues": 823440
+    },
+    "cle_emplacement_heure_unique": {
+      "ok": true
+    },
+    "lignes_inchangees_apres_zone": {
+      "ok": true,
+      "lignes": 823440
+    }
+  }
+}

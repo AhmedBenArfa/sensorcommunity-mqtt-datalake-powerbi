@@ -73,6 +73,29 @@ Ce que l'essai montre déjà (paramètres provisoires, à décider) :
   panne. Leurs heures sont silencieuses, pas supprimées.
 - `valeur_hors_plage` : l'emplacement 7083 est figé à 999,9 / 1 999,9 µg/m³ (capteur saturé).
 
+## Exécution sur les 12 mois (2026-12-11)
+
+**Archive** (script 02, terminé le 2026-12-11 à 19:01) : 68 620 fichiers attendus (94 emplacements
+× 2 capteurs × 365 jours), **61 757 obtenus**, 6 863 absents de l'archive (jours sans donnée,
+listés dans `quality/jours_manquants.csv`). Les coupures de connexion rencontrées ont toutes été
+rattrapées au deuxième essai : aucun fichier en échec.
+
+**Table horaire** (script 04, 22 minutes) — tous les contrôles bloquants OK :
+
+| Effectif | Valeur |
+| --- | --- |
+| Relevés de particules lus (31 427 fichiers) | 19 305 215, dont 2 934 doublons exacts retirés : **19 302 281** agrégés |
+| Relevés de climat lus (30 330 fichiers) | 18 617 280, dont 2 390 doublons exacts retirés : **18 614 890** agrégés ; 89 598 valeurs illisibles laissées vides |
+| Lignes de la table | **823 440** = 94 emplacements × 8 760 heures |
+| Heures silencieuses (aucun relevé, gardées dans le calendrier) | 77 302 |
+| Heures sans climat | 109 331 |
+| Heures évaluables | **705 327** |
+| Heures disponibles (complétude ≥ 0,8) | 684 347 |
+| Motifs de non-évaluation | `heure_silencieuse` 77 302 ; `pm10_nul` 24 664 ; `valeur_hors_plage` 8 909 ; `trop_peu_de_releves` 7 230 ; `voisinage_insuffisant` 8 |
+
+Chaque relevé lu se retrouve dans la somme des `n_readings` (particules comme climat) ; la
+jointure particules / climat et la médiane de zone n'ont ajouté ni perdu aucune ligne.
+
 ## Points clés
 
 - **Le calendrier est la colonne vertébrale** : sans lui, un capteur muet disparaîtrait et la

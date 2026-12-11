@@ -108,6 +108,16 @@ médiane de zone reste basse. Une répétition à heure fixe évoque une source 
 ou un comportement du capteur : c'est une **heure atypique à examiner**, pas une panne
 constatée.
 
+## Entraînement définitif sur les 12 mois (2026-12-11)
+
+420 254 heures évaluables d'apprentissage, 89 emplacements. Contrôles OK : variables finies,
+score présent si et seulement si l'heure est évaluable, score entre 0 et 1, deux entraînements
+identiques, modèle relu identique.
+
+- Score sur l'apprentissage : médiane 0,431 ; 90e centile 0,547 ; 98e 0,646 ; 99e 0,664.
+- Stabilité : avec une autre graine (43), 95,5 % des heures du haut du classement (2 %) restent
+  les mêmes.
+
 ## Points clés
 
 - **Complémentaire** de la règle : il juge la combinaison des mesures, pas chaque variable seule.

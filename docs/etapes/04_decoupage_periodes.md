@@ -73,6 +73,20 @@ Sur 12 mois, un jour pèsera 0,27 %.
 | Capteur bloqué à zéro (emplacement 65) | 687 heures sur 744 en `pm10_nul` | Jamais évalué par les détecteurs (PM10 nul) : il apparaîtra dans les effectifs de contrôle, pas dans les alertes |
 | Valeurs hors plage | 2 emplacements, jusqu'à 1 999,9 µg/m³ | Valeur de saturation du SDS011 : gardée en Silver avec le motif `valeur_hors_plage` |
 
+## Exécution sur les 12 mois (2026-12-11)
+
+823 440 lignes, 365 jours. Contrôles OK : lignes conservées, une période par ligne, aucun jour
+partagé, périodes dans l'ordre, parts égales à la cible.
+
+| Période | Dates (UTC) | Jours | Lignes | Heures évaluables |
+| --- | --- | --- | --- | --- |
+| Apprentissage | 2025-12-01 → 2026-07-07 | 219 | 494 064 (60,0 %) | 420 254 (59,6 %) |
+| Validation | 2026-07-08 → 2026-09-18 | 73 | 164 688 (20,0 %) | 137 701 (19,5 %) |
+| Test | 2026-09-19 → 2026-11-30 | 73 | 164 688 (20,0 %) | 147 372 (20,9 %) |
+
+Conséquence à garder en tête : l'apprentissage couvre l'hiver et le printemps, la validation
+l'été, le test l'automne. Les seuils sont donc calibrés sur une saison calme en particules.
+
 ## Points clés
 
 - **On apprend sur le passé, on juge sur l'avenir.**

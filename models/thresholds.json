@@ -1,0 +1,64 @@
+{
+  "cree_le": "2026-12-11T18:57:43+00:00",
+  "model_version": "v1-42b062200c2f",
+  "budget_alertes": 0.02,
+  "regle_seuil": "quantile (1 - budget) des scores des heures evaluables de validation ; signalee si score > seuil",
+  "periode_validation": [
+    "2026-07-08 00:00:00+00:00",
+    "2026-09-18 23:00:00+00:00"
+  ],
+  "methodes": {
+    "regle_statistique": {
+      "colonne_score": "score_stat",
+      "seuil": 9.031852665209817,
+      "decision": "score > seuil",
+      "heures_evaluables_validation": 137701,
+      "heures_signalees_validation": 2754,
+      "part_signalee_validation": 0.02
+    },
+    "isolation_forest": {
+      "colonne_score": "score_iforest",
+      "seuil": 0.6354583868687713,
+      "decision": "score > seuil",
+      "heures_evaluables_validation": 137701,
+      "heures_signalees_validation": 2754,
+      "part_signalee_validation": 0.02
+    }
+  },
+  "accord_validation": {
+    "les_deux": 537,
+    "regle_seule": 2217,
+    "iforest_seul": 2217
+  },
+  "empreinte_registre_sha256": "2733aa5a28b3ddb2456a69eba2f454c60da3f7dc73eb18ff84430823896faa9d",
+  "empreinte_regle_sha256": "384db6bd192e5e7a40cbbcced4e5df7472ee7daf3d3c92f20c992675a8859bca",
+  "empreinte_iforest_sha256": "2c3eca4facfabfb1b9ef58ab713ae03a5266719a90dfb8eb07a98834e87e4a2b",
+  "essai": false,
+  "tous_controles_ok": true,
+  "controles": {
+    "meme_registre_que_les_modeles": {
+      "ok": true
+    },
+    "test_non_lu": {
+      "ok": true
+    },
+    "scores_complets_regle_statistique": {
+      "ok": true,
+      "heures": 137701
+    },
+    "part_signalee_proche_du_budget_regle_statistique": {
+      "ok": true,
+      "part": 0.02,
+      "budget": 0.02
+    },
+    "scores_complets_isolation_forest": {
+      "ok": true,
+      "heures": 137701
+    },
+    "part_signalee_proche_du_budget_isolation_forest": {
+      "ok": true,
+      "part": 0.02,
+      "budget": 0.02
+    }
+  }
+}

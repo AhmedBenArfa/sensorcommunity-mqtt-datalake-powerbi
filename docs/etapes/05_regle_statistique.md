@@ -76,6 +76,18 @@ le repli global sur ce critère : avec une référence globale large, leur écar
 (1,4) et aucune de leurs heures ne dépasse le 98e centile. Le critère de position par rapport
 à la zone reste, lui, propre au capteur quand il a assez d'heures.
 
+## Apprentissage définitif sur les 12 mois (2026-12-11)
+
+420 254 heures évaluables d'apprentissage, 89 emplacements. Contrôles OK : une référence pour
+chacun des 94 emplacements, aucune dispersion nulle, score présent si et seulement si l'heure est
+évaluable, score positif et fini, apprentissage reproductible.
+
+- Références : **170 propres au capteur**, 8 globales (repli : 6 dispersions nulles, 2 heures
+  d'apprentissage insuffisantes).
+- 5 emplacements n'ont aucune heure évaluable sur l'apprentissage : ils sont jugés avec la
+  référence globale.
+- Score sur l'apprentissage : médiane 1,08 ; 90e centile 2,15 ; 98e 4,43 ; 99e 7,36.
+
 ## Points clés
 
 - **Robuste** : médiane et MAD ne se laissent pas tirer par les heures qu'on cherche.
